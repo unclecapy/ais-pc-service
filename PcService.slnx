@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="BusinessLogic/BusinessLogic.csproj" />
+  <Project Path="Forms/Forms.csproj" />
+  <Project Path="Model/Model.csproj" />
+  <Project Path="Terminal/Terminal.csproj" />
+</Solution>
