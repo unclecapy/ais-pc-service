@@ -1,7 +1,9 @@
+using Ninject;
 using BusinessLogic;
 using Model;
 
-var logic = new Logic();
+using var kernel = new StandardKernel(new SimpleConfigModule());
+var logic = kernel.Get<ILogic>();
 while (true)
 {
     Console.WriteLine("1 Список   2 Создать   3 Изменить   4 Удалить   5 Найти   0 Выход");
