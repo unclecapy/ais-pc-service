@@ -1,4 +1,4 @@
-using Model;
+using Shared;
 
 namespace Forms;
 
@@ -8,7 +8,7 @@ public class Editor : Form
     private readonly NumericUpDown parts = new() { Maximum = int.MaxValue };
     private readonly NumericUpDown fee = new() { Maximum = int.MaxValue };
 
-    public Editor(Order order)
+    public Editor(OrderDto order)
     {
         Text = order.ID == 0 ? "Новый заказ" : $"Заказ №{order.ID}";
         StartPosition = FormStartPosition.CenterParent;
@@ -36,7 +36,7 @@ public class Editor : Form
         Controls.Add(input);
     }
 
-    public Order Result(int id) => new()
+    public OrderDto Result(int id) => new()
     {
         ID = id, Customer = customer.Text.Trim(), CpuSocket = cpu.Text.Trim(),
         BoardSocket = board.Text.Trim(), PartsCost = (int)parts.Value, AssemblyFee = (int)fee.Value

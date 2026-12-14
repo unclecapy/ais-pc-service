@@ -17,6 +17,7 @@ public interface IOrderWriter
 
 public interface ILogic : IOrderReader, IOrderWriter
 {
+    event Action? Changed;
     long Total(Order order);
     bool Compatible(Order order);
 }

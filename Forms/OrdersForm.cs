@@ -1,9 +1,8 @@
-using Model;
-using BusinessLogic;
+using Shared;
 
 namespace Forms;
 
-public class OrdersForm : Form
+public class OrdersForm : Form, IView
 {
     private readonly DataGridView grid = new()
     {
@@ -13,7 +12,7 @@ public class OrdersForm : Form
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
     };
 
-    public OrdersForm(ILogic logic)
+    public OrdersForm()
     {
         Text = "Мастерская • Заказы на сборку ПК";
         ClientSize = new Size(960, 460);
@@ -30,29 +29,30 @@ public class OrdersForm : Form
             bar.Controls.Add(button);
         }
 
-        Button("Добавить", () => Edit(new Order()));
-        Button("Изменить", () => Edit(logic.ReadById(Selected())!));
-        Button("Удалить", () => { logic.Delete(Selected()); Reload(); });
-        Button("Обновить", Reload);
-        Shown += (_, _) => Run(Reload);
+        Button("Добавить", () => AddRequested?.Invoke());
+        Button("Изменить", () => EditRequested?.Invoke(Selected()));
+        Button("Удалить", () => DeleteRequested?.Invoke(Selected()));
+        Button("Обновить", () => RefreshRequested?.Invoke());
+        Shown += (_, _) => Run(() => RefreshRequested?.Invoke());
+    }
 
-        void Edit(Order order)
-        {
-            using var editor = new Editor(order);
-            if (editor.ShowDialog(this) != DialogResult.OK) return;
-            var result = editor.Result(order.ID);
-            if (order.ID == 0) logic.Add(result);
-            else logic.Update(result);
-            Reload();
-        }
+    public event Action? RefreshRequested;
+    public event Action? AddRequested;
+    public event Action<int>? EditRequested;
+    public event Action<int>? DeleteRequested;
 
-        void Reload()
-        {
-            grid.Rows.Clear();
-            foreach (var o in logic.ReadAll())
-                grid.Rows.Add(o.ID, o.Customer, o.CpuSocket, o.BoardSocket,
-                    o.PartsCost, o.AssemblyFee, logic.Total(o), logic.Compatible(o) ? "Совпадают" : "Разные");
-        }
+    public OrderDto? Edit(OrderDto order)
+    {
+        using var editor = new Editor(order);
+        return editor.ShowDialog(this) == DialogResult.OK ? editor.Result(order.ID) : null;
+    }
+
+    public void ShowOrders(IEnumerable<OrderDto> orders)
+    {
+        grid.Rows.Clear();
+        foreach (var o in orders)
+            grid.Rows.Add(o.ID, o.Customer, o.CpuSocket, o.BoardSocket,
+                o.PartsCost, o.AssemblyFee, o.Total, o.Compatible ? "Совпадают" : "Разные");
     }
 
     private int Selected() => grid.CurrentRow?.Cells[0].Value is int id

@@ -1,5 +1,4 @@
-using Ninject;
-using BusinessLogic;
+using Presenter;
 
 namespace Forms;
 
@@ -9,7 +8,8 @@ static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        using var kernel = new StandardKernel(new SimpleConfigModule());
-        Application.Run(new OrdersForm(kernel.Get<ILogic>()));
+        var form = new OrdersForm();
+        using var kernel = Composition.Connect(form);
+        Application.Run(form);
     }
 }
