@@ -1,9 +1,12 @@
 <Solution>
   <Project Path="BusinessLogic/BusinessLogic.csproj" />
+  <Project Path="Checks/Checks.csproj" />
   <Project Path="DataAccessLayer/DataAccessLayer.csproj" />
   <Project Path="Forms/Forms.csproj" />
   <Project Path="Model/Model.csproj" />
   <Project Path="Presenter/Presenter.csproj" />
   <Project Path="Shared/Shared.csproj" />
   <Project Path="Terminal/Terminal.csproj" />
+  <Project Path="View/View.csproj" />
+  <Project Path="ViewModels/ViewModels.csproj" />
 </Solution>
