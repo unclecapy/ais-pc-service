@@ -3,11 +3,14 @@ using Model;
 
 namespace BusinessLogic;
 
-public class Logic
+public class Logic : ILogic
 {
-    private readonly IRepository<Order> orders =
-        Environment.GetEnvironmentVariable("PC_STORE") == "dapper"
-            ? new DapperRepository<Order>() : new EntityRepository<Order>();
+    private readonly IRepository<Order> orders;
+
+    public Logic(IRepository<Order> orders)
+    {
+        this.orders = orders;
+    }
 
     public List<Order> ReadAll() => orders.ReadAll();
     public Order? ReadById(int id) => orders.ReadById(id);

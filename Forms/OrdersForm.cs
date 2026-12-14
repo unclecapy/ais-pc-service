@@ -13,7 +13,7 @@ public class OrdersForm : Form
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
     };
 
-    public OrdersForm(Logic logic)
+    public OrdersForm(ILogic logic)
     {
         Text = "Мастерская • Заказы на сборку ПК";
         ClientSize = new Size(960, 460);
