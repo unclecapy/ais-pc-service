@@ -12,6 +12,8 @@ public class Logic : ILogic
         this.orders = orders;
     }
 
+    public event Action? Changed;
+
     public List<Order> ReadAll() => orders.ReadAll();
     public Order? ReadById(int id) => orders.ReadById(id);
 
@@ -19,6 +21,7 @@ public class Logic : ILogic
     {
         Validate(order);
         orders.Add(order);
+        Changed?.Invoke();
     }
 
     public void Update(Order order)
@@ -26,9 +29,14 @@ public class Logic : ILogic
         Validate(order);
         if (order.ID <= 0) throw new ArgumentException("Выберите заказ");
         orders.Update(order);
+        Changed?.Invoke();
     }
 
-    public void Delete(int id) => orders.Delete(id);
+    public void Delete(int id)
+    {
+        orders.Delete(id);
+        Changed?.Invoke();
+    }
 
     public long Total(Order order) => (long)order.PartsCost + order.AssemblyFee;
 
