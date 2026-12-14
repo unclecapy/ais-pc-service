@@ -1,6 +1,11 @@
 namespace Model;
 
-public class Order
+public interface IDomainObject
+{
+    int ID { get; set; }
+}
+
+public class Order : IDomainObject
 {
     public int ID { get; set; }
     public string Customer { get; set; } = "";

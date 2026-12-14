@@ -1,35 +1,31 @@
+using DataAccessLayer;
 using Model;
 
 namespace BusinessLogic;
 
 public class Logic
 {
-    private readonly List<Order> orders = new();
-    private int nextId = 1;
+    private readonly IRepository<Order> orders =
+        Environment.GetEnvironmentVariable("PC_STORE") == "dapper"
+            ? new DapperRepository<Order>() : new EntityRepository<Order>();
 
-    public List<Order> ReadAll() => orders.ToList();
-    public Order? ReadById(int id) => orders.Find(x => x.ID == id);
+    public List<Order> ReadAll() => orders.ReadAll();
+    public Order? ReadById(int id) => orders.ReadById(id);
 
     public void Add(Order order)
     {
         Validate(order);
-        order.ID = nextId++;
         orders.Add(order);
     }
 
     public void Update(Order order)
     {
         Validate(order);
-        int index = orders.FindIndex(x => x.ID == order.ID);
-        if (index < 0) throw new ArgumentException("Нет такого заказа");
-        orders[index] = order;
+        if (order.ID <= 0) throw new ArgumentException("Выберите заказ");
+        orders.Update(order);
     }
 
-    public void Delete(int id)
-    {
-        if (orders.RemoveAll(x => x.ID == id) == 0)
-            throw new ArgumentException("Нет такого заказа");
-    }
+    public void Delete(int id) => orders.Delete(id);
 
     public long Total(Order order) => (long)order.PartsCost + order.AssemblyFee;
 
