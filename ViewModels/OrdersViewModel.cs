@@ -9,72 +9,80 @@ namespace ViewModels;
 public class OrdersViewModel : ViewModel
 {
     private readonly ILogic logic;
+    private OrderDto? selected;
+
+    public event Action? Ready;
+    public event Action<OrderDto>? EditRequested;
+    public event Func<int, bool>? ConfirmDelete;
     public BindingList<OrderDto> Orders { get; } = new();
     public IRelayCommand NewCommand { get; }
-    public IRelayCommand SaveCommand { get; }
+    public IRelayCommand EditCommand { get; }
     public IRelayCommand DeleteCommand { get; }
     public IRelayCommand ReloadCommand { get; }
 
-    private OrderDto? selected;
     public OrderDto? Selected
     {
         get => selected;
         set
         {
             if (!SetProperty(ref selected, value)) return;
-            // Отдельная копия позволяет отменить правки без изменения строки в таблице.
-            Draft = value == null ? new OrderDto()
-                : OrderMapper.ToDto(OrderMapper.ToOrder(value), logic);
-            Message = "";
+            EditCommand.NotifyCanExecuteChanged();
+            DeleteCommand.NotifyCanExecuteChanged();
         }
     }
 
-    private OrderDto draft = new();
-    public OrderDto Draft
-    {
-        get => draft;
-        private set => SetProperty(ref draft, value);
-    }
-
+    /// <summary>Связывает команды списка с операциями над заказами.</summary>
+    /// <param name="logic">Общая для списка и редактора бизнес-логика.</param>
     public OrdersViewModel(ILogic logic)
     {
         this.logic = logic;
-        NewCommand = new RelayCommand(NewOrder);
-        SaveCommand = new RelayCommand(() => Run(Save));
-        DeleteCommand = new RelayCommand(() => Run(Delete));
+        NewCommand = new RelayCommand(() => EditRequested?.Invoke(new OrderDto()));
+        EditCommand = new RelayCommand(() => Run(Edit), () => Selected != null);
+        DeleteCommand = new RelayCommand(() => Run(Delete), () => Selected != null);
         ReloadCommand = new RelayCommand(() => Run(Reload));
         logic.Changed += Reload;
-        Run(Reload);
     }
 
-    private void NewOrder()
+    /// <summary>Загружает список перед открытием окна. Ошибку загрузки показывает в строке состояния.</summary>
+    public void Initialize()
     {
-        Selected = null;
-        Draft = new OrderDto();
-        Message = "";
+        Run(Reload);
+        Ready?.Invoke();
     }
 
+    /// <summary>Получает свежую копию заказа, чтобы отмена правок не меняла таблицу.</summary>
+    private void Edit()
+    {
+        if (Selected == null) return;
+        var order = logic.ReadById(Selected.ID) ?? throw new ArgumentException("Заказ уже удалён. Обновите список.");
+        EditRequested?.Invoke(OrderMapper.ToDto(order, logic));
+    }
+
+    /// <summary>Перечитывает заказы и обновляет вычисленные суммы и отметки о сокетах.</summary>
     private void Reload()
     {
         var rows = logic.ReadAll();
-        NewOrder();
+        Selected = null;
         Orders.Clear();
         foreach (var row in rows) Orders.Add(OrderMapper.ToDto(row, logic));
+        Message = $"Заказов в списке: {Orders.Count}";
     }
 
-    private void Save()
+    /// <summary>Выделяет сохранённую строку после обновления списка по событию Changed.</summary>
+    /// <param name="id">Номер сохранённого заказа.</param>
+    public void SelectSaved(int id)
     {
-        var order = OrderMapper.ToOrder(Draft);
-        if (order.ID == 0) logic.Add(order);
-        else logic.Update(order);
-        Selected = Orders.First(o => o.ID == order.ID);
-        Message = $"Заказ №{order.ID} сохранён";
+        Selected = Orders.FirstOrDefault(o => o.ID == id);
+        Message = $"Заказ №{id} сохранён";
     }
 
+    /// <summary>Удаляет выбранную строку только после подтверждения пользователя.</summary>
     private void Delete()
     {
-        if (Selected == null) throw new ArgumentException("Выберите заказ в таблице");
-        logic.Delete(Selected.ID);
-        Message = "Заказ удалён";
+        if (Selected == null) return;
+        int id = Selected.ID;
+        if (ConfirmDelete?.Invoke(id) != true) return;
+        logic.Delete(id);
+        Message = $"Заказ №{id} удалён";
     }
 }

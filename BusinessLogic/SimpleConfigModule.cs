@@ -7,6 +7,7 @@ namespace BusinessLogic;
 
 public class SimpleConfigModule : NinjectModule
 {
+    /// <summary>Выбирает репозиторий по PC_STORE и задаёт один экземпляр на контейнер.</summary>
     public override void Load()
     {
         Bind<EntityRepository<Order>>().ToSelf().InSingletonScope();

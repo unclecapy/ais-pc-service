@@ -11,10 +11,13 @@ public abstract class ViewModel : ObservableObject
         protected set => SetProperty(ref message, value);
     }
 
+    /// <summary>Выполняет команду и передаёт сообщение об ошибке представлению.</summary>
+    /// <param name="action">Операция над заказами.</param>
     protected void Run(Action action)
     {
         Message = "";
         try { action(); }
-        catch (Exception error) { Message = error.Message; }
+        catch (ArgumentException error) { Message = error.Message; }
+        catch (Exception) { Message = "Не удалось выполнить операцию. Проверьте доступ к базе и обновите список."; }
     }
 }

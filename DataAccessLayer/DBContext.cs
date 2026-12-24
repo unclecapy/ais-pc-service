@@ -19,9 +19,12 @@ public class DBContext : DbContext
         }
     }
 
+    /// <summary>Подключает SQLite к файлу рабочей или тестовой базы.</summary>
+    /// <param name="options">Настройки контекста EF Core.</param>
     protected override void OnConfiguring(DbContextOptionsBuilder options) =>
         options.UseSqlite(ConnectionString);
 
+    /// <summary>Создаёт базу и таблицу заказов при первом запуске.</summary>
     public static void Initialize()
     {
         using var db = new DBContext();
