@@ -7,11 +7,11 @@ namespace DataAccessLayer;
 // Запросы соответствуют таблице заказов. Схему для обоих вариантов создаёт EF.
 public class DapperRepository<T> : IRepository<T> where T : Order
 {
-    /// <summary>Проверяет наличие схемы SQLite перед первым обращением.</summary>
+    /// <summary>Проверяет наличие схемы SQLite перед первым обращением</summary>
     public DapperRepository() => DBContext.Initialize();
 
-    /// <summary>Записывает новый заказ и присваивает ему номер.</summary>
-    /// <param name="item">Заказ с заполненными данными.</param>
+    /// <summary>Записывает новый заказ и присваивает ему номер</summary>
+    /// <param name="item">Заказ с заполненными данными</param>
     public void Add(T item)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
@@ -22,25 +22,25 @@ public class DapperRepository<T> : IRepository<T> where T : Order
             """, item);
     }
 
-    /// <summary>Загружает заказы по возрастанию номера.</summary>
-    /// <returns>Список заказов, пустой при отсутствии записей.</returns>
+    /// <summary>Загружает заказы по возрастанию номера</summary>
+    /// <returns>Список заказов, пустой при отсутствии записей</returns>
     public List<T> ReadAll()
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
         return db.Query<T>("SELECT * FROM Orders ORDER BY ID").ToList();
     }
 
-    /// <summary>Ищет заказ по первичному ключу.</summary>
-    /// <param name="id">Номер заказа.</param>
-    /// <returns>Найденный заказ или null.</returns>
+    /// <summary>Ищет заказ по первичному ключу</summary>
+    /// <param name="id">Номер заказа</param>
+    /// <returns>Найденный заказ или null</returns>
     public T? ReadById(int id)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
         return db.QuerySingleOrDefault<T>("SELECT * FROM Orders WHERE ID = @id", new { id });
     }
 
-    /// <summary>Сохраняет изменения существующего заказа.</summary>
-    /// <param name="item">Заказ с номером и новыми данными.</param>
+    /// <summary>Сохраняет изменения существующего заказа</summary>
+    /// <param name="item">Заказ с номером и новыми данными</param>
     public void Update(T item)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
@@ -52,8 +52,8 @@ public class DapperRepository<T> : IRepository<T> where T : Order
         if (count == 0) throw new ArgumentException("Нет такого заказа");
     }
 
-    /// <summary>Удаляет заказ по его номеру.</summary>
-    /// <param name="id">Номер удаляемого заказа.</param>
+    /// <summary>Удаляет заказ по его номеру</summary>
+    /// <param name="id">Номер удаляемого заказа</param>
     public void Delete(int id)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);

@@ -10,7 +10,7 @@ using WpfButton = System.Windows.Controls.Button;
 
 static class Program
 {
-    /// <summary>Запускает проверки и удаляет временную базу после завершения.</summary>
+    /// <summary>Запускает проверки и удаляет временную базу после завершения</summary>
     [STAThread]
     static void Main()
     {
@@ -30,18 +30,18 @@ static class Program
         }
     }
 
-    /// <summary>Прерывает проверку при нарушении ожидаемого условия.</summary>
-    /// <param name="ok">Результат сравнения.</param>
-    /// <param name="name">Название проверки.</param>
+    /// <summary>Прерывает проверку при нарушении ожидаемого условия</summary>
+    /// <param name="ok">Результат сравнения</param>
+    /// <param name="name">Название проверки</param>
     static void Check(bool ok, string name)
     {
         if (!ok) throw new Exception(name);
         Console.WriteLine("OK  " + name);
     }
 
-    /// <summary>Проверяет обмен заказами между двумя реализациями репозитория.</summary>
-    /// <param name="first">Хранилище для записи.</param>
-    /// <param name="second">Хранилище для чтения и удаления.</param>
+    /// <summary>Проверяет обмен заказами между двумя реализациями репозитория</summary>
+    /// <param name="first">Хранилище для записи</param>
+    /// <param name="second">Хранилище для чтения и удаления</param>
     static void TestStore(string first, string second)
     {
         Environment.SetEnvironmentVariable("PC_STORE", first);
@@ -98,8 +98,8 @@ static class Program
         Check(vm.Orders.Count == 0 && logic.ReadById(id) == null, "Удаление и обновление");
     }
 
-    /// <summary>Активирует привязки в невидимом окне и дожидается обработки очереди WPF.</summary>
-    /// <param name="window">Тестируемое окно.</param>
+    /// <summary>Активирует привязки в невидимом окне и дожидается обработки очереди WPF</summary>
+    /// <param name="window">Тестируемое окно</param>
     static void PrepareWindow(System.Windows.Window window)
     {
         window.ShowActivated = false;
@@ -109,7 +109,7 @@ static class Program
         window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
-    /// <summary>Проверяет события презентера и привязку обеих моделей WPF.</summary>
+    /// <summary>Проверяет события презентера и привязку обеих моделей WPF</summary>
     static void TestWindows()
     {
         using var form = new Forms.OrdersForm();
@@ -161,9 +161,9 @@ class TestView : IView
     public int Count { get; private set; }
     private int id;
 
-    /// <summary>Имитирует подтверждение редактора.</summary>
-    /// <param name="order">Тестовая карточка.</param>
-    /// <returns>Карточка с изменённой стоимостью.</returns>
+    /// <summary>Имитирует подтверждение редактора</summary>
+    /// <param name="order">Тестовая карточка</param>
+    /// <returns>Карточка с изменённой стоимостью</returns>
     public OrderDto Edit(OrderDto order)
     {
         order.Customer = "Проверка";
@@ -172,8 +172,8 @@ class TestView : IView
         return order;
     }
 
-    /// <summary>Запоминает число перерисовок и состояние тестового списка.</summary>
-    /// <param name="orders">Строки от презентера.</param>
+    /// <summary>Запоминает число перерисовок и состояние тестового списка</summary>
+    /// <param name="orders">Строки от презентера</param>
     public void ShowOrders(IEnumerable<OrderDto> orders)
     {
         var rows = orders.ToList();
@@ -182,7 +182,7 @@ class TestView : IView
         Updates++;
     }
 
-    /// <summary>Воспроизводит последовательность действий пользователя в WinForms.</summary>
+    /// <summary>Воспроизводит последовательность действий пользователя в WinForms</summary>
     public void Test()
     {
         RefreshRequested?.Invoke();

@@ -5,8 +5,8 @@ namespace Desktop;
 
 public class View : Window
 {
-    /// <summary>Назначает подготовленную модель источником привязок окна.</summary>
-    /// <param name="model">Модель списка или редактора.</param>
+    /// <summary>Назначает подготовленную модель источником привязок окна</summary>
+    /// <param name="model">Модель списка или редактора</param>
     public void Bind(ViewModel model) => DataContext = model;
 }
 
@@ -15,7 +15,7 @@ public sealed class ViewManager : IDisposable
     private readonly ViewModelManager models = new();
     private OrdersWindow? orders;
 
-    /// <summary>Подписывается на события менеджера моделей до начала загрузки заказов.</summary>
+    /// <summary>Подписывается на события менеджера моделей до начала загрузки заказов</summary>
     public void Start()
     {
         models.ListReady += ShowOrders;
@@ -24,8 +24,8 @@ public sealed class ViewManager : IDisposable
         models.Start();
     }
 
-    /// <summary>Открывает главное окно с загруженным списком заказов.</summary>
-    /// <param name="model">Готовая модель списка.</param>
+    /// <summary>Открывает главное окно с загруженным списком заказов</summary>
+    /// <param name="model">Готовая модель списка</param>
     private void ShowOrders(OrdersViewModel model)
     {
         orders = new OrdersWindow();
@@ -33,8 +33,8 @@ public sealed class ViewManager : IDisposable
         orders.Show();
     }
 
-    /// <summary>Блокирует список на время правки. Закрытие без сохранения отменяет правки.</summary>
-    /// <param name="model">Модель редактируемой карточки.</param>
+    /// <summary>Блокирует список на время редактирования и отменяет правки при закрытии без сохранения</summary>
+    /// <param name="model">Модель редактируемой карточки</param>
     private void ShowEditor(EditorViewModel model)
     {
         var editor = new EditorWindow { Owner = orders };
@@ -43,13 +43,13 @@ public sealed class ViewManager : IDisposable
         editor.ShowDialog();
     }
 
-    /// <summary>Уточняет номер удаляемого заказа, по умолчанию выбирает отказ.</summary>
-    /// <param name="id">Номер заказа.</param>
-    /// <returns>Истина только при явном согласии на удаление.</returns>
+    /// <summary>Уточняет номер удаляемого заказа, по умолчанию выбирает отказ</summary>
+    /// <param name="id">Номер заказа</param>
+    /// <returns>Истина только при явном согласии на удаление</returns>
     private bool ConfirmDelete(int id) =>
         MessageBox.Show(orders, $"Удалить заказ №{id}?", "Удаление заказа",
             MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
 
-    /// <summary>Завершает работу менеджера моделей.</summary>
+    /// <summary>Завершает работу менеджера моделей</summary>
     public void Dispose() => models.Dispose();
 }

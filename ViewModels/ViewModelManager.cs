@@ -11,7 +11,7 @@ public sealed class ViewModelManager : IDisposable
     public event Action<EditorViewModel>? EditorReady;
     public event Func<int, bool>? DeleteRequested;
 
-    /// <summary>Подключает команды списка до загрузки заказов и сообщает о готовности модели.</summary>
+    /// <summary>Подключает команды списка до загрузки заказов и сообщает о готовности модели</summary>
     public void Start()
     {
         var logic = kernel.Get<ILogic>();
@@ -27,6 +27,6 @@ public sealed class ViewModelManager : IDisposable
         list.Initialize();
     }
 
-    /// <summary>Освобождает контейнер и его зависимости при завершении приложения.</summary>
+    /// <summary>Освобождает контейнер и его зависимости при завершении приложения</summary>
     public void Dispose() => kernel.Dispose();
 }
