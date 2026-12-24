@@ -1,21 +1,24 @@
 using System.Windows;
-using ViewModels;
 
 namespace Desktop;
 
 public partial class App : Application
 {
-    private readonly ViewModelManager models = new();
+    private readonly ViewManager views = new();
 
+    /// <summary>Запускает менеджер окон после инициализации WPF.</summary>
+    /// <param name="e">Аргументы запуска.</param>
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
-        models.Start(new ViewManager());
+        views.Start();
     }
 
+    /// <summary>Освобождает зависимости при завершении WPF.</summary>
+    /// <param name="e">Сведения о завершении приложения.</param>
     protected override void OnExit(ExitEventArgs e)
     {
-        models.Dispose();
+        views.Dispose();
         base.OnExit(e);
     }
 }

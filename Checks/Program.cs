@@ -6,9 +6,11 @@ using Ninject;
 using Presenter;
 using Shared;
 using ViewModels;
+using WpfButton = System.Windows.Controls.Button;
 
 static class Program
 {
+    /// <summary>Запускает проверки и удаляет временную базу после завершения.</summary>
     [STAThread]
     static void Main()
     {
@@ -28,43 +30,86 @@ static class Program
         }
     }
 
+    /// <summary>Прерывает проверку при нарушении ожидаемого условия.</summary>
+    /// <param name="ok">Результат сравнения.</param>
+    /// <param name="name">Название проверки.</param>
     static void Check(bool ok, string name)
     {
         if (!ok) throw new Exception(name);
         Console.WriteLine("OK  " + name);
     }
 
+    /// <summary>Проверяет обмен заказами между двумя реализациями репозитория.</summary>
+    /// <param name="first">Хранилище для записи.</param>
+    /// <param name="second">Хранилище для чтения и удаления.</param>
     static void TestStore(string first, string second)
     {
         Environment.SetEnvironmentVariable("PC_STORE", first);
         using var kernel = new StandardKernel(new SimpleConfigModule());
         Check(ReferenceEquals(kernel.Get<IRepository<Order>>(), kernel.Get<IRepository<Order>>()),
               "Singleton " + first);
-        var vm = kernel.Get<OrdersViewModel>();
-        vm.Draft.Customer = "Тест";
-        vm.Draft.CpuSocket = "AM5";
-        vm.Draft.BoardSocket = " am5 ";
-        vm.Draft.PartsCost = 68000;
-        vm.Draft.AssemblyFee = -1;
-        vm.SaveCommand.Execute(null);
-        Check(vm.Orders.Count == 0 && vm.Message.Contains("отрицательной"), "Отклонение отрицательной цены");
-        vm.Draft.AssemblyFee = 2500;
-        vm.SaveCommand.Execute(null);
+        using var models = new ViewModelManager();
+        OrdersViewModel? list = null;
+        EditorViewModel? editor = null;
+        models.ListReady += ready => list = ready;
+        models.EditorReady += ready => editor = ready;
+        models.Start();
+        var vm = list ?? throw new Exception("Нет модели списка");
+        vm.NewCommand.Execute(null);
+        var create = editor ?? throw new Exception("Нет модели редактора");
+        create.Draft.Customer = "Тест";
+        create.Draft.CpuSocket = "AM5";
+        create.Draft.BoardSocket = " am5 ";
+        create.Draft.PartsCost = 68000;
+        create.Draft.AssemblyFee = -1;
+        create.SaveCommand.Execute(null);
+        Check(vm.Orders.Count == 0 && create.Message.Contains("отрицательной"), "Отклонение отрицательной цены");
+        create.Draft.AssemblyFee = 2500;
+        create.SaveCommand.Execute(null);
         Check(vm.Selected is { Total: 70500, Compatible: true }, "Добавление, сумма и сокеты");
         int id = vm.Selected!.ID;
-        vm.Draft.BoardSocket = "AM4";
+        vm.EditCommand.Execute(null);
+        editor!.Draft.BoardSocket = "AM4";
         Check(vm.Selected.Compatible, "Изоляция черновика");
-        vm.SaveCommand.Execute(null);
+        vm.EditCommand.Execute(null);
+        Check(editor.Draft.BoardSocket == "am5", "Отмена правок сохраняет исходные данные");
+        editor.Draft.BoardSocket = "AM4";
+        editor.SaveCommand.Execute(null);
         Check(vm.Selected is { Compatible: false }, "Изменение сокета");
+        models.DeleteRequested += _ => false;
+        vm.DeleteCommand.Execute(null);
+        Check(vm.Orders.Count == 1, "Отказ от удаления");
         Environment.SetEnvironmentVariable("PC_STORE", second);
         using var other = new StandardKernel(new SimpleConfigModule());
         var logic = other.Get<ILogic>();
         Check(logic.ReadById(id)?.BoardSocket == "AM4", first + " → " + second);
+        var deleted = logic.ReadById(id)!;
         logic.Delete(id);
+        try
+        {
+            logic.Update(deleted);
+            throw new Exception("Удалённый заказ не должен восстанавливаться");
+        }
+        catch (ArgumentException error)
+        {
+            Check(error.Message == "Нет такого заказа", "Изменение удалённого заказа через " + second);
+        }
         vm.ReloadCommand.Execute(null);
         Check(vm.Orders.Count == 0 && logic.ReadById(id) == null, "Удаление и обновление");
     }
 
+    /// <summary>Активирует привязки в невидимом окне и дожидается обработки очереди WPF.</summary>
+    /// <param name="window">Тестируемое окно.</param>
+    static void PrepareWindow(System.Windows.Window window)
+    {
+        window.ShowActivated = false;
+        window.ShowInTaskbar = false;
+        window.Opacity = 0;
+        window.Show();
+        window.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+    }
+
+    /// <summary>Проверяет события презентера и привязку обеих моделей WPF.</summary>
     static void TestWindows()
     {
         using var form = new Forms.OrdersForm();
@@ -75,10 +120,34 @@ static class Program
         view.Test();
         Check(view.Updates == 4 && view.Count == 0, "MVP и обновления по событию Changed");
         var window = new OrdersWindow();
-        window.Bind(kernel.Get<OrdersViewModel>());
-        window.Measure(new System.Windows.Size(1210, 700));
+        var list = kernel.Get<OrdersViewModel>();
+        list.Initialize();
+        window.Bind(list);
+        PrepareWindow(window);
         Check(window.DataContext is OrdersViewModel, "Создание окон и привязка WPF");
+        Check(((WpfButton)window.FindName("NewButton")).Command == list.NewCommand &&
+              ((WpfButton)window.FindName("EditButton")).Command == list.EditCommand &&
+              ((WpfButton)window.FindName("ReloadButton")).Command == list.ReloadCommand &&
+              ((WpfButton)window.FindName("DeleteButton")).Command == list.DeleteCommand,
+              "Привязка команд списка к кнопкам WPF");
         window.Close();
+        var dialog = new EditorWindow();
+        var model = new EditorViewModel(kernel.Get<ILogic>(), new OrderDto());
+        dialog.Bind(model);
+        PrepareWindow(dialog);
+        Check(dialog.DataContext is EditorViewModel, "Отдельное окно редактора");
+        var cpu = (System.Windows.Controls.ComboBox)dialog.FindName("Cpu");
+        var board = (System.Windows.Controls.ComboBox)dialog.FindName("Board");
+        cpu.SelectedItem = "AM5";
+        board.Text = "Другой сокет";
+        Check(model.Draft.CpuSocket == "AM5" && model.Draft.BoardSocket == "Другой сокет",
+              "Выбор и ручной ввод сокетов");
+        var save = (WpfButton)dialog.FindName("SaveButton");
+        var price = (System.Windows.Controls.TextBox)dialog.FindName("Parts");
+        Check(save.Command == model.SaveCommand && save.IsEnabled, "Привязка кнопки сохранения");
+        price.Text = "ошибка";
+        Check(!save.IsEnabled, "Блокировка сохранения при неверном вводе цены");
+        dialog.Close();
     }
 }
 
@@ -92,6 +161,9 @@ class TestView : IView
     public int Count { get; private set; }
     private int id;
 
+    /// <summary>Имитирует подтверждение редактора.</summary>
+    /// <param name="order">Тестовая карточка.</param>
+    /// <returns>Карточка с изменённой стоимостью.</returns>
     public OrderDto Edit(OrderDto order)
     {
         order.Customer = "Проверка";
@@ -100,6 +172,8 @@ class TestView : IView
         return order;
     }
 
+    /// <summary>Запоминает число перерисовок и состояние тестового списка.</summary>
+    /// <param name="orders">Строки от презентера.</param>
     public void ShowOrders(IEnumerable<OrderDto> orders)
     {
         var rows = orders.ToList();
@@ -108,6 +182,7 @@ class TestView : IView
         Updates++;
     }
 
+    /// <summary>Воспроизводит последовательность действий пользователя в WinForms.</summary>
     public void Test()
     {
         RefreshRequested?.Invoke();

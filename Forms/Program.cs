@@ -4,12 +4,11 @@ namespace Forms;
 
 static class Program
 {
+    /// <summary>Инициализирует WinForms и передаёт запуск приложения точке сборки MVP.</summary>
     [STAThread]
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        var form = new OrdersForm();
-        using var kernel = Composition.Connect(form);
-        Application.Run(form);
+        Composition.Run(() => new OrdersForm(), form => Application.Run(form));
     }
 }

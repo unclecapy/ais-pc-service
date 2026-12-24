@@ -4,38 +4,76 @@ namespace Forms;
 
 public class Editor : Form
 {
-    private readonly TextBox customer = new(), cpu = new(), board = new();
+    private readonly TextBox customer = new();
+    private readonly ComboBox cpu = new(), board = new();
     private readonly NumericUpDown parts = new() { Maximum = int.MaxValue };
     private readonly NumericUpDown fee = new() { Maximum = int.MaxValue };
 
+    /// <summary>Заполняет поля редактора данными заказа.</summary>
+    /// <param name="order">Исходная карточка.</param>
     public Editor(OrderDto order)
     {
         Text = order.ID == 0 ? "Новый заказ" : $"Заказ №{order.ID}";
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(420, 276);
+        ClientSize = new Size(480, 340);
+        MinimumSize = new Size(420, 340);
+        var fields = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, Padding = new Padding(12), AutoScroll = true,
+            ColumnCount = 2, RowCount = 7
+        };
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        fields.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        Controls.Add(fields);
+        cpu.Items.AddRange(SocketOptions.Values.ToArray());
+        board.Items.AddRange(SocketOptions.Values.ToArray());
         customer.Text = order.Customer;
         cpu.Text = order.CpuSocket;
         board.Text = order.BoardSocket;
         parts.Value = order.PartsCost;
         fee.Value = order.AssemblyFee;
-        Field("Заказчик", customer, 16);
-        Field("Сокет процессора", cpu, 56);
-        Field("Сокет платы", board, 96);
-        Field("Детали, руб.", parts, 136);
-        Field("Сборка, руб.", fee, 176);
-        var save = new Button { Text = "Сохранить", DialogResult = DialogResult.OK };
-        save.SetBounds(270, 222, 130, 34);
-        Controls.Add(save);
+
+        Field(fields, 0, "Заказчик", customer);
+        Field(fields, 1, "Сокет процессора", cpu);
+        Field(fields, 2, "Сокет платы", board);
+        Field(fields, 3, "Детали, руб.", parts);
+        Field(fields, 4, "Сборка, руб.", fee);
+        fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        fields.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        var hint = new Label { AutoSize = true, Text = "Сокет можно выбрать или ввести вручную." };
+        fields.Controls.Add(hint, 0, 5);
+        fields.SetColumnSpan(hint, 2);
+        var cancel = new Button { Text = "Отмена", AutoSize = true, DialogResult = DialogResult.Cancel };
+        var save = new Button { Text = "Сохранить", AutoSize = true };
+        save.Click += (_, _) =>
+        {
+            if (string.IsNullOrWhiteSpace(customer.Text) || string.IsNullOrWhiteSpace(cpu.Text)
+                || string.IsNullOrWhiteSpace(board.Text))
+                MessageBox.Show(this, "Заполните имя и оба сокета.");
+            else DialogResult = DialogResult.OK;
+        };
+        fields.Controls.Add(cancel, 0, 6);
+        fields.Controls.Add(save, 1, 6);
         AcceptButton = save;
+        CancelButton = cancel;
     }
 
-    private void Field(string title, Control input, int y)
+    /// <summary>Размещает подпись и поле в одной строке редактора.</summary>
+    /// <param name="fields">Таблица элементов.</param>
+    /// <param name="row">Номер строки.</param>
+    /// <param name="title">Подпись поля.</param>
+    /// <param name="input">Элемент ввода.</param>
+    private static void Field(TableLayoutPanel fields, int row, string title, Control input)
     {
-        Controls.Add(new Label { Text = title, Left = 16, Top = y + 4, AutoSize = true });
-        input.SetBounds(180, y, 220, 28);
-        Controls.Add(input);
+        fields.RowStyles.Add(new RowStyle(SizeType.Percent, 20));
+        fields.Controls.Add(new Label { Text = title, AutoSize = true, Anchor = AnchorStyles.Left }, 0, row);
+        input.Anchor = AnchorStyles.Left | AnchorStyles.Right;
+        fields.Controls.Add(input, 1, row);
     }
 
+    /// <summary>Собирает новую карточку из значений полей.</summary>
+    /// <param name="id">Номер заказа или ноль при создании.</param>
+    /// <returns>Копия данных для передачи презентеру.</returns>
     public OrderDto Result(int id) => new()
     {
         ID = id, Customer = customer.Text.Trim(), CpuSocket = cpu.Text.Trim(),

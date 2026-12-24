@@ -7,6 +7,11 @@ public class OrderDto : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
 
+    /// <summary>Уведомляет привязки только при фактическом изменении значения.</summary>
+    /// <typeparam name="T">Тип свойства.</typeparam>
+    /// <param name="field">Поле, хранящее прежнее значение.</param>
+    /// <param name="value">Новое значение.</param>
+    /// <param name="name">Имя свойства, подставляемое компилятором.</param>
     private void Set<T>(ref T field, T value, [CallerMemberName] string name = "")
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;

@@ -2,6 +2,8 @@
   <ItemGroup>
     <ProjectReference Include="../Model/Model.csproj" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.9" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="3.0.5" />
+    <PackageReference Include="SourceGear.sqlite3" Version="3.55.0" />
     <PackageReference Include="Dapper" Version="2.1.66" />
   </ItemGroup>
 </Project>
