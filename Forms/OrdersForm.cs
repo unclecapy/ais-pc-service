@@ -12,7 +12,7 @@ public class OrdersForm : Form, IView
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill
     };
 
-    /// <summary>Создаёт таблицу и связывает кнопки с событиями представления.</summary>
+    /// <summary>Создаёт таблицу и связывает кнопки с событиями представления</summary>
     public OrdersForm()
     {
         Text = "Мастерская • Заказы на сборку ПК";
@@ -37,10 +37,10 @@ public class OrdersForm : Form, IView
         Shown += (_, _) => Run(() => RefreshRequested?.Invoke());
     }
 
-    /// <summary>Добавляет кнопку и обрабатывает ошибки её команды.</summary>
-    /// <param name="bar">Панель действий.</param>
-    /// <param name="text">Надпись на кнопке.</param>
-    /// <param name="action">Команда по нажатию.</param>
+    /// <summary>Добавляет кнопку и обрабатывает ошибки её команды</summary>
+    /// <param name="bar">Панель действий</param>
+    /// <param name="text">Надпись на кнопке</param>
+    /// <param name="action">Команда по нажатию</param>
     private void AddButton(FlowLayoutPanel bar, string text, Action action)
     {
         var button = new Button { Text = text, MinimumSize = new Size(125, 32), AutoSize = true };
@@ -53,17 +53,17 @@ public class OrdersForm : Form, IView
     public event Action<int>? EditRequested;
     public event Action<int>? DeleteRequested;
 
-    /// <summary>Открывает карточку для ввода данных.</summary>
-    /// <param name="order">Начальные значения полей.</param>
-    /// <returns>Заполненная карточка или null при отмене.</returns>
+    /// <summary>Открывает карточку для ввода данных</summary>
+    /// <param name="order">Начальные значения полей</param>
+    /// <returns>Заполненная карточка или null при отмене</returns>
     public OrderDto? Edit(OrderDto order)
     {
         using var editor = new Editor(order);
         return editor.ShowDialog(this) == DialogResult.OK ? editor.Result(order.ID) : null;
     }
 
-    /// <summary>Заменяет строки таблицы переданными заказами.</summary>
-    /// <param name="orders">Заказы с рассчитанными итогами.</param>
+    /// <summary>Заменяет строки таблицы переданными заказами</summary>
+    /// <param name="orders">Заказы с рассчитанными итогами</param>
     public void ShowOrders(IEnumerable<OrderDto> orders)
     {
         grid.Rows.Clear();
@@ -72,13 +72,13 @@ public class OrdersForm : Form, IView
                 o.PartsCost, o.AssemblyFee, o.Total, o.Compatible ? "Совпадают" : "Разные");
     }
 
-    /// <summary>Проверяет наличие выбранной строки.</summary>
-    /// <returns>Номер заказа из первой ячейки.</returns>
+    /// <summary>Проверяет наличие выбранной строки</summary>
+    /// <returns>Номер заказа из первой ячейки</returns>
     private int Selected() => grid.CurrentRow?.Cells[0].Value is int id
         ? id : throw new ArgumentException("Выберите заказ");
 
-    /// <summary>Выполняет действие формы и выводит сообщение при ошибке.</summary>
-    /// <param name="action">Действие пользователя.</param>
+    /// <summary>Выполняет действие формы и выводит сообщение при ошибке</summary>
+    /// <param name="action">Действие пользователя</param>
     private void Run(Action action)
     {
         try { action(); }

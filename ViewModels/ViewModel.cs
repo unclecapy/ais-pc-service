@@ -11,8 +11,8 @@ public abstract class ViewModel : ObservableObject
         protected set => SetProperty(ref message, value);
     }
 
-    /// <summary>Выполняет команду и передаёт сообщение об ошибке представлению.</summary>
-    /// <param name="action">Операция над заказами.</param>
+    /// <summary>Выполняет команду и передаёт сообщение об ошибке представлению</summary>
+    /// <param name="action">Операция над заказами</param>
     protected void Run(Action action)
     {
         Message = "";

@@ -9,9 +9,9 @@ public class OrderPresenter
     private readonly IView view;
     private readonly ILogic logic;
 
-    /// <summary>Подписывает презентер на действия пользователя и изменения данных.</summary>
-    /// <param name="view">Интерфейс формы.</param>
-    /// <param name="logic">Служба работы с заказами.</param>
+    /// <summary>Подписывает презентер на действия пользователя и изменения данных</summary>
+    /// <param name="view">Интерфейс формы</param>
+    /// <param name="logic">Служба работы с заказами</param>
     public OrderPresenter(IView view, ILogic logic)
     {
         this.view = view;
@@ -23,19 +23,19 @@ public class OrderPresenter
         logic.Changed += Refresh;
     }
 
-    /// <summary>Перечитывает заказы и передаёт представлению обновлённые строки.</summary>
+    /// <summary>Перечитывает заказы и передаёт представлению обновлённые строки</summary>
     private void Refresh() =>
         view.ShowOrders(logic.ReadAll().Select(o => OrderMapper.ToDto(o, logic)));
 
-    /// <summary>Запрашивает новую карточку и записывает её при подтверждении.</summary>
+    /// <summary>Запрашивает новую карточку и записывает её при подтверждении</summary>
     private void Add()
     {
         var result = view.Edit(new OrderDto());
         if (result != null) logic.Add(OrderMapper.ToOrder(result));
     }
 
-    /// <summary>Загружает заказ и сохраняет подтверждённые правки.</summary>
-    /// <param name="id">Номер выбранной строки.</param>
+    /// <summary>Загружает заказ и сохраняет подтверждённые правки</summary>
+    /// <param name="id">Номер выбранной строки</param>
     private void Edit(int id)
     {
         var order = logic.ReadById(id) ?? throw new ArgumentException("Заказ удалён");
@@ -46,10 +46,10 @@ public class OrderPresenter
 
 public static class Composition
 {
-    /// <summary>Создаёт представление, подключает презентер и запускает цикл приложения.</summary>
-    /// <typeparam name="T">Представление, которое можно освободить после закрытия.</typeparam>
-    /// <param name="create">Фабрика главной формы.</param>
-    /// <param name="run">Запуск формы на выбранной платформе.</param>
+    /// <summary>Создаёт представление, подключает презентер и запускает цикл приложения</summary>
+    /// <typeparam name="T">Представление, которое можно освободить после закрытия</typeparam>
+    /// <param name="create">Фабрика главной формы</param>
+    /// <param name="run">Запуск формы на выбранной платформе</param>
     public static void Run<T>(Func<T> create, Action<T> run) where T : IView, IDisposable
     {
         using var view = create();
@@ -57,9 +57,9 @@ public static class Composition
         run(view);
     }
 
-    /// <summary>Регистрирует представление и создаёт подписки презентера.</summary>
-    /// <param name="view">Представление заказов.</param>
-    /// <returns>Контейнер, действующий до закрытия формы.</returns>
+    /// <summary>Регистрирует представление и создаёт подписки презентера</summary>
+    /// <param name="view">Представление заказов</param>
+    /// <returns>Контейнер, действующий до закрытия формы</returns>
     public static IKernel Connect(IView view)
     {
         var kernel = new StandardKernel(new SimpleConfigModule());

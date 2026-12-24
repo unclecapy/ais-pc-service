@@ -4,7 +4,7 @@ namespace Forms;
 
 static class Program
 {
-    /// <summary>Инициализирует WinForms и передаёт запуск приложения точке сборки MVP.</summary>
+    /// <summary>Инициализирует WinForms и передаёт запуск приложения точке сборки MVP</summary>
     [STAThread]
     static void Main()
     {

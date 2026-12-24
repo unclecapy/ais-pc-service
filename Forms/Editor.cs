@@ -9,8 +9,8 @@ public class Editor : Form
     private readonly NumericUpDown parts = new() { Maximum = int.MaxValue };
     private readonly NumericUpDown fee = new() { Maximum = int.MaxValue };
 
-    /// <summary>Заполняет поля редактора данными заказа.</summary>
-    /// <param name="order">Исходная карточка.</param>
+    /// <summary>Заполняет поля редактора данными заказа</summary>
+    /// <param name="order">Исходная карточка</param>
     public Editor(OrderDto order)
     {
         Text = order.ID == 0 ? "Новый заказ" : $"Заказ №{order.ID}";
@@ -58,11 +58,11 @@ public class Editor : Form
         CancelButton = cancel;
     }
 
-    /// <summary>Размещает подпись и поле в одной строке редактора.</summary>
-    /// <param name="fields">Таблица элементов.</param>
-    /// <param name="row">Номер строки.</param>
-    /// <param name="title">Подпись поля.</param>
-    /// <param name="input">Элемент ввода.</param>
+    /// <summary>Размещает подпись и поле в одной строке редактора</summary>
+    /// <param name="fields">Таблица элементов</param>
+    /// <param name="row">Номер строки</param>
+    /// <param name="title">Подпись поля</param>
+    /// <param name="input">Элемент ввода</param>
     private static void Field(TableLayoutPanel fields, int row, string title, Control input)
     {
         fields.RowStyles.Add(new RowStyle(SizeType.Percent, 20));
@@ -71,9 +71,9 @@ public class Editor : Form
         fields.Controls.Add(input, 1, row);
     }
 
-    /// <summary>Собирает новую карточку из значений полей.</summary>
-    /// <param name="id">Номер заказа или ноль при создании.</param>
-    /// <returns>Копия данных для передачи презентеру.</returns>
+    /// <summary>Собирает новую карточку из значений полей</summary>
+    /// <param name="id">Номер заказа или ноль при создании</param>
+    /// <returns>Копия данных для передачи презентеру</returns>
     public OrderDto Result(int id) => new()
     {
         ID = id, Customer = customer.Text.Trim(), CpuSocket = cpu.Text.Trim(),
