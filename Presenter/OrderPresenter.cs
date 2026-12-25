@@ -25,7 +25,7 @@ public class OrderPresenter
 
     /// <summary>Перечитывает заказы и передаёт представлению обновлённые строки</summary>
     private void Refresh() =>
-        view.ShowOrders(logic.ReadAll().Select(o => OrderMapper.ToDto(o, logic)));
+        view.ShowOrders(logic.ReadAll().Select(o => OrderMapper.ToDto(o, logic.Total(o), logic.Compatible(o))));
 
     /// <summary>Запрашивает новую карточку и записывает её при подтверждении</summary>
     private void Add()
@@ -39,7 +39,7 @@ public class OrderPresenter
     private void Edit(int id)
     {
         var order = logic.ReadById(id) ?? throw new ArgumentException("Заказ удалён");
-        var result = view.Edit(OrderMapper.ToDto(order, logic));
+        var result = view.Edit(OrderMapper.ToDto(order, logic.Total(order), logic.Compatible(order)));
         if (result != null) logic.Update(OrderMapper.ToOrder(result));
     }
 }

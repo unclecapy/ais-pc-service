@@ -2,22 +2,31 @@ using Model;
 
 namespace DataAccessLayer;
 
-public interface IRepository<T> where T : IDomainObject
+/// <summary>Хранение сущностей с целочисленным идентификатором</summary>
+/// <typeparam name="T">Тип сохраняемой сущности</typeparam>
+public interface IRepository<T> where T : class, IDomainObject
 {
-    /// <summary>Записывает новый заказ и присваивает ему номер</summary>
-    /// <param name="item">Заказ с заполненными данными</param>
+    /// <summary>Добавляет новую сущность и присваивает ей идентификатор</summary>
+    /// <param name="item">Новая сущность с нулевым идентификатором</param>
+    /// <exception cref="ArgumentException">Идентификатор уже задан</exception>
     void Add(T item);
-    /// <summary>Удаляет заказ по его номеру</summary>
-    /// <param name="id">Номер удаляемого заказа</param>
+
+    /// <summary>Удаляет сущность по идентификатору</summary>
+    /// <param name="id">Идентификатор удаляемой сущности</param>
+    /// <exception cref="ArgumentException">Сущность не найдена</exception>
     void Delete(int id);
-    /// <summary>Загружает заказы по возрастанию номера</summary>
-    /// <returns>Список заказов, пустой при отсутствии записей</returns>
+
+    /// <summary>Загружает сущности по возрастанию идентификатора</summary>
+    /// <returns>Список сущностей или пустой список при отсутствии записей</returns>
     List<T> ReadAll();
-    /// <summary>Ищет заказ по первичному ключу</summary>
-    /// <param name="id">Номер заказа</param>
-    /// <returns>Найденный заказ или null</returns>
+
+    /// <summary>Ищет сущность по идентификатору</summary>
+    /// <param name="id">Идентификатор сущности</param>
+    /// <returns>Найденная сущность или <see langword="null"/>, если запись отсутствует</returns>
     T? ReadById(int id);
-    /// <summary>Сохраняет изменения существующего заказа</summary>
-    /// <param name="item">Заказ с номером и новыми данными</param>
+
+    /// <summary>Сохраняет изменения существующей сущности</summary>
+    /// <param name="item">Сущность с идентификатором и новыми данными</param>
+    /// <exception cref="ArgumentException">Сущность не найдена</exception>
     void Update(T item);
 }
