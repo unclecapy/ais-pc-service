@@ -8,14 +8,17 @@ public class OrderPresenter
 {
     private readonly IView view;
     private readonly ILogic logic;
+    private readonly ICustomerReader customers;
 
     /// <summary>Подписывает презентер на действия пользователя и изменения данных</summary>
     /// <param name="view">Интерфейс формы</param>
     /// <param name="logic">Служба работы с заказами</param>
-    public OrderPresenter(IView view, ILogic logic)
+    /// <param name="customers">Справочник клиентов</param>
+    public OrderPresenter(IView view, ILogic logic, ICustomerReader customers)
     {
         this.view = view;
         this.logic = logic;
+        this.customers = customers;
         view.RefreshRequested += Refresh;
         view.AddRequested += Add;
         view.EditRequested += Edit;
@@ -24,13 +27,25 @@ public class OrderPresenter
     }
 
     /// <summary>Перечитывает заказы и передаёт представлению обновлённые строки</summary>
-    private void Refresh() =>
-        view.ShowOrders(logic.ReadAll().Select(o => OrderMapper.ToDto(o, logic.Total(o), logic.Compatible(o))));
+    private void Refresh()
+    {
+        var names = customers.ReadAll().ToDictionary(c => c.ID, c => c.Name);
+        view.ShowOrders(logic.ReadAll().Select(o => OrderMapper.ToDto(o, names[o.CustomerId], logic.Total(o), logic.Compatible(o))));
+    }
+
+    /// <summary>Подготавливает выбор клиента для редактора заказа</summary>
+    /// <returns>Список доступных клиентов</returns>
+    private List<CustomerDto> Choices()
+    {
+        var list = customers.ReadAll().Select(c => new CustomerDto(c.ID, c.Name, c.Phone)).ToList();
+        if (list.Count == 0) throw new ArgumentException("Сначала добавьте клиента в разделе «Клиенты»");
+        return list;
+    }
 
     /// <summary>Запрашивает новую карточку и записывает её при подтверждении</summary>
     private void Add()
     {
-        var result = view.Edit(new OrderDto());
+        var result = view.Edit(new OrderDto(), Choices());
         if (result != null) logic.Add(OrderMapper.ToOrder(result));
     }
 
@@ -39,7 +54,9 @@ public class OrderPresenter
     private void Edit(int id)
     {
         var order = logic.ReadById(id) ?? throw new ArgumentException("Заказ удалён");
-        var result = view.Edit(OrderMapper.ToDto(order, logic.Total(order), logic.Compatible(order)));
+        var choices = Choices();
+        var name = choices.Single(c => c.ID == order.CustomerId).Name;
+        var result = view.Edit(OrderMapper.ToDto(order, name, logic.Total(order), logic.Compatible(order)), choices);
         if (result != null) logic.Update(OrderMapper.ToOrder(result));
     }
 }
@@ -65,6 +82,7 @@ public static class Composition
         var kernel = new StandardKernel(new SimpleConfigModule());
         kernel.Bind<IView>().ToConstant(view);
         kernel.Get<OrderPresenter>();
+        view.CustomersRequested += window => new CustomerPresenter(window, kernel.Get<ICustomerLogic>());
         return kernel;
     }
 }

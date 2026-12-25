@@ -6,12 +6,15 @@ namespace BusinessLogic;
 public class Logic : ILogic
 {
     private readonly IRepository<Order> orders;
+    private readonly IRepository<Customer> customers;
 
-    /// <summary>Принимает хранилище, выбранное в конфигурации приложения</summary>
+    /// <summary>Принимает репозитории заказов и клиентов</summary>
     /// <param name="orders">Репозиторий заказов</param>
-    public Logic(IRepository<Order> orders)
+    /// <param name="customers">Справочник для проверки заказчика</param>
+    public Logic(IRepository<Order> orders, IRepository<Customer> customers)
     {
         this.orders = orders;
+        this.customers = customers;
     }
 
     public event Action? Changed;
@@ -65,12 +68,13 @@ public class Logic : ILogic
 
     /// <summary>Отклоняет пустые обязательные поля и отрицательные цены</summary>
     /// <param name="order">Проверяемый заказ</param>
-    private static void Validate(Order order)
+    private void Validate(Order order)
     {
-        if (string.IsNullOrWhiteSpace(order.Customer) ||
-            string.IsNullOrWhiteSpace(order.CpuSocket) ||
+        if (order.CustomerId <= 0 || customers.ReadById(order.CustomerId) == null)
+            throw new ArgumentException("Выберите клиента из справочника «Клиенты»");
+        if (string.IsNullOrWhiteSpace(order.CpuSocket) ||
             string.IsNullOrWhiteSpace(order.BoardSocket))
-            throw new ArgumentException("Заполните имя и оба сокета");
+            throw new ArgumentException("Заполните оба сокета");
         if (order.PartsCost < 0 || order.AssemblyFee < 0)
             throw new ArgumentException("Стоимость не может быть отрицательной");
     }
