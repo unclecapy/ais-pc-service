@@ -4,14 +4,15 @@ namespace Forms;
 
 public class Editor : Form
 {
-    private readonly TextBox customer = new();
+    private readonly ComboBox customer = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cpu = new(), board = new();
     private readonly NumericUpDown parts = new() { Maximum = int.MaxValue };
     private readonly NumericUpDown fee = new() { Maximum = int.MaxValue };
 
     /// <summary>Заполняет поля редактора данными заказа</summary>
     /// <param name="order">Исходная карточка</param>
-    public Editor(OrderDto order)
+    /// <param name="customers">Доступные клиенты</param>
+    public Editor(OrderDto order, List<CustomerDto> customers)
     {
         Text = order.ID == 0 ? "Новый заказ" : $"Заказ №{order.ID}";
         StartPosition = FormStartPosition.CenterParent;
@@ -27,7 +28,9 @@ public class Editor : Form
         Controls.Add(fields);
         cpu.Items.AddRange(SocketOptions.Values.ToArray());
         board.Items.AddRange(SocketOptions.Values.ToArray());
-        customer.Text = order.Customer;
+        customer.DisplayMember = nameof(CustomerDto.Label);
+        customer.Items.AddRange(customers.ToArray());
+        customer.SelectedIndex = customers.FindIndex(c => c.ID == order.CustomerId);
         cpu.Text = order.CpuSocket;
         board.Text = order.BoardSocket;
         parts.Value = order.PartsCost;
@@ -47,9 +50,9 @@ public class Editor : Form
         var save = new Button { Text = "Сохранить", AutoSize = true };
         save.Click += (_, _) =>
         {
-            if (string.IsNullOrWhiteSpace(customer.Text) || string.IsNullOrWhiteSpace(cpu.Text)
+            if (customer.SelectedItem == null || string.IsNullOrWhiteSpace(cpu.Text)
                 || string.IsNullOrWhiteSpace(board.Text))
-                MessageBox.Show(this, "Заполните имя и оба сокета.");
+                MessageBox.Show(this, "Выберите клиента и заполните оба сокета.");
             else DialogResult = DialogResult.OK;
         };
         fields.Controls.Add(cancel, 0, 6);
@@ -76,7 +79,7 @@ public class Editor : Form
     /// <returns>Копия данных для передачи презентеру</returns>
     public OrderDto Result(int id) => new()
     {
-        ID = id, Customer = customer.Text.Trim(), CpuSocket = cpu.Text.Trim(),
+        ID = id, CustomerId = (customer.SelectedItem as CustomerDto)?.ID ?? 0, CpuSocket = cpu.Text.Trim(),
         BoardSocket = board.Text.Trim(), PartsCost = (int)parts.Value, AssemblyFee = (int)fee.Value
     };
 }

@@ -42,7 +42,9 @@
             <StackPanel Margin="2">
                 <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,16"/>
                 <TextBlock Text="Заказчик"/>
-                <TextBox Text="{Binding Draft.Customer, UpdateSourceTrigger=PropertyChanged}"/>
+                <ComboBox x:Name="CustomerBox" ItemsSource="{Binding Customers}" IsEditable="False"
+                          DisplayMemberPath="Label" SelectedValuePath="ID"
+                          SelectedValue="{Binding Draft.CustomerId, Mode=TwoWay}"/>
                 <TextBlock Text="Сокет процессора"/>
                 <ComboBox x:Name="Cpu" Text="{Binding Draft.CpuSocket, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="Сокет материнской платы"/>

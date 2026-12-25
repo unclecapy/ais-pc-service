@@ -26,6 +26,13 @@ public class OrderDto : INotifyPropertyChanged
         set => Set(ref id, value);
     }
 
+    private int customerId;
+    public int CustomerId
+    {
+        get => customerId;
+        set => Set(ref customerId, value);
+    }
+
     private string customer = "";
     public string Customer
     {

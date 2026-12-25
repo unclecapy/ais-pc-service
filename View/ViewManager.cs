@@ -18,10 +18,22 @@ public sealed class ViewManager : IDisposable
     /// <summary>Подписывается на события менеджера моделей до начала загрузки заказов</summary>
     public void Start()
     {
+        models.CustomersReady += ShowCustomers;
         models.ListReady += ShowOrders;
         models.EditorReady += ShowEditor;
         models.DeleteRequested += ConfirmDelete;
         models.Start();
+    }
+
+    /// <summary>Показывает справочник и подтверждает удаление выбранного клиента</summary>
+    /// <param name="model">Подготовленная модель справочника</param>
+    private void ShowCustomers(CustomersViewModel model)
+    {
+        var window = new CustomersWindow { Owner = orders };
+        window.Bind(model);
+        model.ConfirmDelete += id => MessageBox.Show(window, $"Удалить клиента №{id}?", "Клиенты",
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        window.ShowDialog();
     }
 
     /// <summary>Открывает главное окно с загруженным списком заказов</summary>

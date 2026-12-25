@@ -24,6 +24,13 @@ public class OrdersForm : Form, IView
         foreach (string title in new[] { "№", "Заказчик", "CPU", "Плата", "Детали ₽", "Сборка ₽", "Итого ₽", "Сокеты" })
             grid.Columns.Add(title, title);
 
+        AddButton(bar, "Клиенты", () =>
+        {
+            using var window = new CustomersForm();
+            CustomersRequested?.Invoke(window);
+            window.ShowDialog(this);
+            RefreshRequested?.Invoke();
+        });
         AddButton(bar, "Добавить", () => AddRequested?.Invoke());
         AddButton(bar, "Изменить", () => EditRequested?.Invoke(Selected()));
         AddButton(bar, "Удалить", () =>
@@ -48,6 +55,7 @@ public class OrdersForm : Form, IView
         bar.Controls.Add(button);
     }
 
+    public event Action<ICustomerView>? CustomersRequested;
     public event Action? RefreshRequested;
     public event Action? AddRequested;
     public event Action<int>? EditRequested;
@@ -55,10 +63,11 @@ public class OrdersForm : Form, IView
 
     /// <summary>Открывает карточку для ввода данных</summary>
     /// <param name="order">Начальные значения полей</param>
+    /// <param name="customers">Варианты выбора заказчика</param>
     /// <returns>Заполненная карточка или null при отмене</returns>
-    public OrderDto? Edit(OrderDto order)
+    public OrderDto? Edit(OrderDto order, List<CustomerDto> customers)
     {
-        using var editor = new Editor(order);
+        using var editor = new Editor(order, customers);
         return editor.ShowDialog(this) == DialogResult.OK ? editor.Result(order.ID) : null;
     }
 
@@ -68,7 +77,7 @@ public class OrdersForm : Form, IView
     {
         grid.Rows.Clear();
         foreach (var o in orders)
-            grid.Rows.Add(o.ID, o.Customer, o.CpuSocket, o.BoardSocket,
+            grid.Rows.Add(o.ID, $"№{o.CustomerId} · {o.Customer}", o.CpuSocket, o.BoardSocket,
                 o.PartsCost, o.AssemblyFee, o.Total, o.Compatible ? "Совпадают" : "Разные");
     }
 

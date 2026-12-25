@@ -11,6 +11,10 @@ public interface IOrderReader
     /// <param name="id">Номер заказа</param>
     /// <returns>Найденный заказ или null</returns>
     Order? ReadById(int id);
+    /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>
+    /// <param name="order">Заказ для расчёта</param>
+    /// <returns>Итоговая сумма в рублях</returns>
+    long Total(Order order);
 }
 
 public interface IOrderWriter
@@ -31,10 +35,6 @@ public interface IOrderList : IOrderReader
     /// <param name="id">Номер удаляемого заказа</param>
     void Delete(int id);
 
-    /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>
-    /// <param name="order">Заказ для расчёта</param>
-    /// <returns>Итоговая сумма в рублях</returns>
-    long Total(Order order);
     /// <summary>Сравнивает обозначения сокетов без учёта регистра и крайних пробелов</summary>
     /// <param name="order">Заказ с сокетами процессора и платы</param>
     /// <returns>Истина, если обозначения совпадают</returns>
