@@ -46,8 +46,12 @@ static class Program
     {
         Environment.SetEnvironmentVariable("PC_STORE", first);
         using var kernel = new StandardKernel(new SimpleConfigModule());
-        Check(ReferenceEquals(kernel.Get<IRepository<Order>>(), kernel.Get<IRepository<Order>>()),
+        var repository = kernel.Get<IRepository<Order>>();
+        Check(first == "ef" ? repository is EntityRepository<Order> : repository is DapperRepository<Order>,
+              "Выбор реализации " + first);
+        Check(ReferenceEquals(repository, kernel.Get<IRepository<Order>>()),
               "Singleton " + first);
+        CheckContract(repository);
         using var models = new ViewModelManager();
         OrdersViewModel? list = null;
         EditorViewModel? editor = null;
@@ -92,10 +96,44 @@ static class Program
         }
         catch (ArgumentException error)
         {
-            Check(error.Message == "Нет такого заказа", "Изменение удалённого заказа через " + second);
+            Check(error.Message == "Сущность не найдена", "Изменение удалённого заказа через " + second);
         }
         vm.ReloadCommand.Execute(null);
         Check(vm.Orders.Count == 0 && logic.ReadById(id) == null, "Удаление и обновление");
+    }
+
+    /// <summary>Проверяет одинаковое поведение обоих хранилищ на граничных случаях</summary>
+    /// <param name="repository">Проверяемое хранилище заказов</param>
+    static void CheckContract(IRepository<Order> repository)
+    {
+        var a = new Order { Customer = "Первый" };
+        var b = new Order { Customer = "Второй" };
+        repository.Add(a);
+        repository.Add(b);
+        Check(a.ID > 0 && b.ID > a.ID && repository.ReadAll().Select(o => o.ID).SequenceEqual([a.ID, b.ID]),
+              "Присвоение номеров и порядок чтения");
+        try
+        {
+            repository.Add(a);
+            throw new Exception("Повторная вставка с заданным номером");
+        }
+        catch (ArgumentException)
+        {
+            Check(repository.ReadAll().Count == 2, "Отказ от добавления с заданным номером");
+        }
+        repository.Delete(a.ID);
+        repository.Delete(b.ID);
+        Check(repository.ReadAll().Count == 0 && repository.ReadById(a.ID) == null,
+              "Пустой список и поиск отсутствующей записи");
+        try
+        {
+            repository.Delete(b.ID);
+            throw new Exception("Повторное удаление должно завершиться ошибкой");
+        }
+        catch (ArgumentException)
+        {
+            Check(repository.ReadAll().Count == 0, "Отказ от повторного удаления");
+        }
     }
 
     /// <summary>Активирует привязки в невидимом окне и дожидается обработки очереди WPF</summary>
@@ -120,7 +158,7 @@ static class Program
         view.Test();
         Check(view.Updates == 4 && view.Count == 0, "MVP и обновления по событию Changed");
         var window = new OrdersWindow();
-        var list = kernel.Get<OrdersViewModel>();
+        var list = new OrdersViewModel(kernel.Get<ILogic>());
         list.Initialize();
         window.Bind(list);
         PrepareWindow(window);

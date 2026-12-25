@@ -25,7 +25,7 @@ public class Logic : ILogic
     public Order? ReadById(int id) => orders.ReadById(id);
 
     /// <summary>Записывает новый заказ и присваивает ему номер</summary>
-    /// <param name="order">Заказ с заполненными данными</param>
+    /// <param name="order">Заказ с заполненными данными и нулевым номером</param>
     public void Add(Order order)
     {
         Validate(order);

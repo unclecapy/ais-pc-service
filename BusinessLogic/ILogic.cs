@@ -16,19 +16,21 @@ public interface IOrderReader
 public interface IOrderWriter
 {
     /// <summary>Записывает новый заказ и присваивает ему номер</summary>
-    /// <param name="order">Заказ с заполненными данными</param>
+    /// <param name="order">Заказ с заполненными данными и нулевым номером</param>
     void Add(Order order);
     /// <summary>Сохраняет изменения существующего заказа</summary>
     /// <param name="order">Заказ с номером и новыми данными</param>
     void Update(Order order);
+}
+
+public interface IOrderList : IOrderReader
+{
+    event Action? Changed;
+
     /// <summary>Удаляет заказ по его номеру</summary>
     /// <param name="id">Номер удаляемого заказа</param>
     void Delete(int id);
-}
 
-public interface ILogic : IOrderReader, IOrderWriter
-{
-    event Action? Changed;
     /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>
     /// <param name="order">Заказ для расчёта</param>
     /// <returns>Итоговая сумма в рублях</returns>
@@ -37,4 +39,8 @@ public interface ILogic : IOrderReader, IOrderWriter
     /// <param name="order">Заказ с сокетами процессора и платы</param>
     /// <returns>Истина, если обозначения совпадают</returns>
     bool Compatible(Order order);
+}
+
+public interface ILogic : IOrderList, IOrderWriter
+{
 }

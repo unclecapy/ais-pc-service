@@ -4,60 +4,63 @@ using Model;
 
 namespace DataAccessLayer;
 
-// Запросы соответствуют таблице заказов. Схему для обоих вариантов создаёт EF.
-public class DapperRepository<T> : IRepository<T> where T : Order
+public class DapperRepository<T> : IRepository<T> where T : class, IDomainObject
 {
-    /// <summary>Проверяет наличие схемы SQLite перед первым обращением</summary>
-    public DapperRepository() => DBContext.Initialize();
+    private readonly SqlQueries<T> sql;
 
-    /// <summary>Записывает новый заказ и присваивает ему номер</summary>
-    /// <param name="item">Заказ с заполненными данными</param>
-    public void Add(T item)
+    /// <summary>Принимает запросы для сущности и проверяет наличие схемы SQLite</summary>
+    /// <param name="sql">Запросы к таблице сущности</param>
+    public DapperRepository(SqlQueries<T> sql)
     {
-        using var db = new SqliteConnection(DBContext.ConnectionString);
-        item.ID = db.ExecuteScalar<int>("""
-            INSERT INTO Orders (Customer, CpuSocket, BoardSocket, PartsCost, AssemblyFee)
-            VALUES (@Customer, @CpuSocket, @BoardSocket, @PartsCost, @AssemblyFee);
-            SELECT last_insert_rowid();
-            """, item);
+        this.sql = sql;
+        DBContext.Initialize();
     }
 
-    /// <summary>Загружает заказы по возрастанию номера</summary>
-    /// <returns>Список заказов, пустой при отсутствии записей</returns>
+    /// <summary>Добавляет новую сущность и присваивает ей идентификатор</summary>
+    /// <param name="item">Новая сущность с нулевым идентификатором</param>
+    /// <exception cref="ArgumentException">Идентификатор уже задан</exception>
+    public void Add(T item)
+    {
+        if (item.ID != 0) throw new ArgumentException("Идентификатор уже задан");
+        using var db = new SqliteConnection(DBContext.ConnectionString);
+        item.ID = db.ExecuteScalar<int>(sql.Insert, item);
+    }
+
+    /// <summary>Загружает сущности по возрастанию идентификатора</summary>
+    /// <returns>Список сущностей или пустой список при отсутствии записей</returns>
     public List<T> ReadAll()
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
-        return db.Query<T>("SELECT * FROM Orders ORDER BY ID").ToList();
+        return db.Query<T>(sql.ReadAll).ToList();
     }
 
-    /// <summary>Ищет заказ по первичному ключу</summary>
-    /// <param name="id">Номер заказа</param>
-    /// <returns>Найденный заказ или null</returns>
+    /// <summary>Ищет сущность по идентификатору</summary>
+    /// <param name="id">Идентификатор сущности</param>
+    /// <returns>Найденная сущность или <see langword="null"/>, если запись отсутствует</returns>
     public T? ReadById(int id)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
-        return db.QuerySingleOrDefault<T>("SELECT * FROM Orders WHERE ID = @id", new { id });
+        return db.QuerySingleOrDefault<T>(sql.ReadById, new { id });
     }
 
-    /// <summary>Сохраняет изменения существующего заказа</summary>
-    /// <param name="item">Заказ с номером и новыми данными</param>
+    /// <summary>Сохраняет изменения существующей сущности</summary>
+    /// <param name="item">Сущность с идентификатором и новыми данными</param>
+    /// <exception cref="ArgumentException">Сущность не найдена</exception>
     public void Update(T item)
     {
+        if (item.ID == 0) throw new ArgumentException("Сущность не найдена");
         using var db = new SqliteConnection(DBContext.ConnectionString);
-        int count = db.Execute("""
-            UPDATE Orders SET Customer = @Customer, CpuSocket = @CpuSocket,
-                BoardSocket = @BoardSocket, PartsCost = @PartsCost, AssemblyFee = @AssemblyFee
-            WHERE ID = @ID
-            """, item);
-        if (count == 0) throw new ArgumentException("Нет такого заказа");
+        int count = db.Execute(sql.Update, item);
+        if (count == 0) throw new ArgumentException("Сущность не найдена");
     }
 
-    /// <summary>Удаляет заказ по его номеру</summary>
-    /// <param name="id">Номер удаляемого заказа</param>
+    /// <summary>Удаляет сущность по идентификатору</summary>
+    /// <param name="id">Идентификатор удаляемой сущности</param>
+    /// <exception cref="ArgumentException">Сущность не найдена</exception>
     public void Delete(int id)
     {
         using var db = new SqliteConnection(DBContext.ConnectionString);
-        if (db.Execute("DELETE FROM Orders WHERE ID = @id", new { id }) == 0)
-            throw new ArgumentException("Нет такого заказа");
+        if (db.Execute(sql.Delete, new { id }) == 0)
+            throw new ArgumentException("Сущность не найдена");
     }
 }

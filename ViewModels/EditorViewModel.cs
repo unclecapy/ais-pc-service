@@ -1,13 +1,12 @@
 using BusinessLogic;
 using CommunityToolkit.Mvvm.Input;
-using Presenter;
 using Shared;
 
 namespace ViewModels;
 
 public class EditorViewModel : ViewModel
 {
-    private readonly ILogic logic;
+    private readonly IOrderWriter writer;
     public OrderDto Draft { get; }
     public string Title => Draft.ID == 0 ? "Новый заказ" : $"Заказ №{Draft.ID}";
     public IReadOnlyList<string> Sockets => SocketOptions.Values;
@@ -15,11 +14,11 @@ public class EditorViewModel : ViewModel
     public event Action<int>? Saved;
 
     /// <summary>Готовит независимую карточку до создания окна редактора</summary>
-    /// <param name="logic">Служба записи заказов</param>
+    /// <param name="writer">Служба записи заказов</param>
     /// <param name="draft">Новый заказ или копия существующего</param>
-    public EditorViewModel(ILogic logic, OrderDto draft)
+    public EditorViewModel(IOrderWriter writer, OrderDto draft)
     {
-        this.logic = logic;
+        this.writer = writer;
         Draft = draft;
         SaveCommand = new RelayCommand(() => Run(Save));
     }
@@ -28,8 +27,8 @@ public class EditorViewModel : ViewModel
     private void Save()
     {
         var order = OrderMapper.ToOrder(Draft);
-        if (order.ID == 0) logic.Add(order);
-        else logic.Update(order);
+        if (order.ID == 0) writer.Add(order);
+        else writer.Update(order);
         Saved?.Invoke(order.ID);
     }
 }

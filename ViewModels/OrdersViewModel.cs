@@ -1,14 +1,13 @@
 using System.ComponentModel;
 using BusinessLogic;
 using CommunityToolkit.Mvvm.Input;
-using Presenter;
 using Shared;
 
 namespace ViewModels;
 
 public class OrdersViewModel : ViewModel
 {
-    private readonly ILogic logic;
+    private readonly IOrderList logic;
     private OrderDto? selected;
 
     public event Action? Ready;
@@ -32,8 +31,8 @@ public class OrdersViewModel : ViewModel
     }
 
     /// <summary>Связывает команды списка с операциями над заказами</summary>
-    /// <param name="logic">Общая для списка и редактора бизнес-логика</param>
-    public OrdersViewModel(ILogic logic)
+    /// <param name="logic">Чтение, расчёты и удаление заказов</param>
+    public OrdersViewModel(IOrderList logic)
     {
         this.logic = logic;
         NewCommand = new RelayCommand(() => EditRequested?.Invoke(new OrderDto()));
@@ -55,7 +54,7 @@ public class OrdersViewModel : ViewModel
     {
         if (Selected == null) return;
         var order = logic.ReadById(Selected.ID) ?? throw new ArgumentException("Заказ уже удалён. Обновите список.");
-        EditRequested?.Invoke(OrderMapper.ToDto(order, logic));
+        EditRequested?.Invoke(OrderMapper.ToDto(order, logic.Total(order), logic.Compatible(order)));
     }
 
     /// <summary>Перечитывает заказы и обновляет вычисленные суммы и отметки о сокетах</summary>
@@ -64,7 +63,7 @@ public class OrdersViewModel : ViewModel
         var rows = logic.ReadAll();
         Selected = null;
         Orders.Clear();
-        foreach (var row in rows) Orders.Add(OrderMapper.ToDto(row, logic));
+        foreach (var row in rows) Orders.Add(OrderMapper.ToDto(row, logic.Total(row), logic.Compatible(row)));
         Message = $"Заказов в списке: {Orders.Count}";
     }
 

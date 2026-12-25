@@ -10,6 +10,7 @@ public class SimpleConfigModule : NinjectModule
     /// <summary>Выбирает репозиторий по PC_STORE и задаёт один экземпляр на контейнер</summary>
     public override void Load()
     {
+        Bind<SqlQueries<Order>>().ToConstant(OrderSql.Queries);
         Bind<EntityRepository<Order>>().ToSelf().InSingletonScope();
         Bind<DapperRepository<Order>>().ToSelf().InSingletonScope();
         if (Environment.GetEnvironmentVariable("PC_STORE") == "dapper")
