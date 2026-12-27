@@ -2,7 +2,8 @@ namespace Shared;
 
 public interface ICustomerView
 {
-    event Action<CustomerDto>? SaveRequested;
+    event Action<ICustomerEditorView, int>? EditorCreated;
+    event Action<IOrderHistoryView, int>? HistoryCreated;
     event Action<int>? DeleteRequested;
     event Action? RefreshRequested;
 

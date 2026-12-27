@@ -38,4 +38,9 @@ public interface ICustomerLogic : ICustomerReader
     /// <summary>Рассчитывает количество и общую стоимость заказов каждого клиента</summary>
     /// <returns>Строки отчёта, включая клиентов без заказов</returns>
     List<CustomerSummary> GetReport();
+
+    /// <summary>Возвращает клиента с заказами и итогами по ним</summary>
+    /// <param name="id">Номер клиента</param>
+    /// <returns>История одного клиента</returns>
+    CustomerSummary GetHistory(int id);
 }

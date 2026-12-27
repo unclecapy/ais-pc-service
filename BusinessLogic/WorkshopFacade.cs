@@ -154,4 +154,9 @@ public sealed class WorkshopFacade : IWorkshop
     /// <summary>Рассчитывает количество и общую стоимость заказов каждого клиента</summary>
     /// <returns>Строки отчёта, включая клиентов без заказов</returns>
     public List<CustomerSummary> GetReport() => customers.GetReport();
+
+    /// <summary>Возвращает клиента с заказами и итогами по ним</summary>
+    /// <param name="id">Номер клиента</param>
+    /// <returns>История одного клиента</returns>
+    public CustomerSummary GetHistory(int id) => customers.GetHistory(id);
 }

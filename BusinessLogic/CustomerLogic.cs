@@ -62,17 +62,31 @@ public class CustomerLogic : ICustomerLogic
     public List<CustomerSummary> GetReport()
     {
         var history = orders.ReadAll().ToLookup(o => o.CustomerId);
-        var report = new List<CustomerSummary>();
-        foreach (var customer in customers.ReadAll())
+        return customers.ReadAll().Select(c => Summarize(c, history[c.ID])).ToList();
+    }
+
+    /// <summary>Загружает заказы одного клиента и рассчитывает итоги</summary>
+    /// <param name="id">Номер клиента</param>
+    /// <returns>История одного клиента</returns>
+    public CustomerSummary GetHistory(int id)
+    {
+        var customer = FindCustomer(id) ?? throw new ArgumentException("Клиент удалён. Обновите список.");
+        return Summarize(customer, GetOrders(id));
+    }
+
+    /// <summary>Связывает клиента с его заказами и рассчитывает итоги</summary>
+    /// <param name="customer">Карточка клиента</param>
+    /// <param name="history">Заказы клиента</param>
+    /// <returns>Карточка с количеством и суммой заказов</returns>
+    private CustomerSummary Summarize(Customer customer, IEnumerable<Order> history)
+    {
+        customer.Orders.Clear();
+        foreach (var order in history)
         {
-            foreach (var order in history[customer.ID])
-            {
-                order.Customer = customer;
-                customer.Orders.Add(order);
-            }
-            report.Add(new CustomerSummary(customer, OrderCount(customer), TotalSpent(customer)));
+            order.Customer = customer;
+            customer.Orders.Add(order);
         }
-        return report;
+        return new CustomerSummary(customer, OrderCount(customer), TotalSpent(customer));
     }
 
     /// <summary>Подсчитывает заказы клиента по его истории</summary>

@@ -89,6 +89,7 @@ static class Program
               "Singleton " + first);
         var clients = kernel.Get<IWorkshop>();
         TestUnitOfWork(clients);
+        TestCustomerEditor(clients);
         var store = kernel.Get<IRepository<Customer>>();
         Check(ReferenceEquals(store, kernel.Get<IRepository<Customer>>()) &&
               (first == "ef" ? store is EntityRepository<Customer> : store is DapperRepository<Customer>),
@@ -163,7 +164,13 @@ static class Program
         directory.DeleteCommand.Execute(null);
         Check(directory.Message.Contains("есть заказы") && logic.ReadAll().Count == 2, "Защита клиента с заказами");
         extra.CustomerId = sameName.ID;
+        var history = new TestHistory();
+        new OrderHistoryPresenter(history, clients, sameName.ID);
+        Check(history.Rows.Count == 0 && history.Total == 0, "История клиента без заказов");
         logic.Update(extra);
+        history.Refresh();
+        Check(history.Rows.Single().ID == extra.ID && history.Total == 1200,
+              "Обновление истории только выбранного клиента среди тёзок");
         Check(otherClients.GetOrders(customer.ID).Single().ID == id &&
               otherClients.GetOrders(sameName.ID).Single().ID == extra.ID, "История заказов по номеру клиента");
         Check(clients.GetReport().Single(r => r.Customer.ID == sameName.ID).TotalSpent == 1200, "Перенос заказа другому клиенту");
@@ -194,6 +201,48 @@ static class Program
         Check(vm.Orders.Count == 0 && logic.ReadById(id) == null, "Удаление и обновление");
         otherClients.DeleteCustomer(customer.ID);
         Check(clients.ReadCustomers().Count == 0, "Удаление клиента после последнего заказа");
+    }
+
+    /// <summary>Проверяет создание, отмену и изменение клиента через редактор WinForms</summary>
+    /// <param name="workshop">Фасад тестовой базы</param>
+    static void TestCustomerEditor(IWorkshop workshop)
+    {
+        int id;
+        using (var editor = new Forms.CustomerEditor { Opacity = 0, ShowInTaskbar = false })
+        {
+            new CustomerEditorPresenter(editor, workshop, 0);
+            editor.Show();
+            editor.Controls.OfType<System.Windows.Forms.TableLayoutPanel>().Single()
+                .Controls.OfType<System.Windows.Forms.TextBox>().First().Text = "Мария";
+            editor.AcceptButton!.PerformClick();
+            id = editor.SavedId;
+            Check(id > 0 && workshop.FindCustomer(id)?.Name == "Мария", "Создание клиента через редактор");
+        }
+        using (var editor = new Forms.CustomerEditor { Opacity = 0, ShowInTaskbar = false })
+        {
+            new CustomerEditorPresenter(editor, workshop, id);
+            editor.Show();
+            var name = editor.Controls.OfType<System.Windows.Forms.TableLayoutPanel>().Single()
+                .Controls.OfType<System.Windows.Forms.TextBox>().First();
+            Check(name.Text == "Мария", "Редактор загружает выбранного клиента");
+            name.Text = "Отмена";
+            editor.CancelButton!.PerformClick();
+            Check(workshop.FindCustomer(id)?.Name == "Мария", "Отмена сохраняет исходное имя");
+        }
+        using (var editor = new Forms.CustomerEditor { Opacity = 0, ShowInTaskbar = false })
+        {
+            new CustomerEditorPresenter(editor, workshop, id);
+            editor.Show();
+            editor.Controls.OfType<System.Windows.Forms.TableLayoutPanel>().Single()
+                .Controls.OfType<System.Windows.Forms.TextBox>().First().Text = "Анна";
+            editor.AcceptButton!.PerformClick();
+            Check(editor.SavedId == id && workshop.ReadCustomers().Single().Name == "Анна",
+                  "Изменение клиента без создания дубликата");
+        }
+        using var window = new Forms.OrderHistoryForm();
+        new OrderHistoryPresenter(window, workshop, id);
+        Check(window.Text.Contains("Анна"), "Окно истории открыто для выбранного клиента");
+        workshop.DeleteCustomer(id);
     }
 
     /// <summary>Проверяет откат и фиксацию заказа вместе с новым клиентом</summary>
@@ -391,5 +440,24 @@ class TestView : IView, IEditorView
         AddRequested?.Invoke();
         EditRequested?.Invoke(id);
         DeleteRequested?.Invoke(id);
+    }
+}
+
+class TestHistory : IOrderHistoryView
+{
+    public event Action? RefreshRequested;
+    public List<OrderDto> Rows { get; private set; } = new();
+    public long Total { get; private set; }
+
+    /// <summary>Имитирует нажатие кнопки обновления</summary>
+    public void Refresh() => RefreshRequested?.Invoke();
+
+    /// <summary>Запоминает полученную историю и итог</summary>
+    /// <param name="customer">Клиент с итогами</param>
+    /// <param name="orders">Строки истории</param>
+    public void ShowHistory(CustomerDto customer, List<OrderDto> orders)
+    {
+        Rows = orders;
+        Total = customer.TotalSpent;
     }
 }

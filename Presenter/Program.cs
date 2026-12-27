@@ -28,7 +28,12 @@ public static class Composition
         var kernel = new StandardKernel(new SimpleConfigModule());
         var workshop = kernel.Get<IWorkshop>();
         new OrderPresenter(view, workshop);
-        view.CustomersRequested += window => new CustomerPresenter(window, workshop);
+        view.CustomersRequested += window =>
+        {
+            new CustomerPresenter(window, workshop);
+            window.EditorCreated += (editor, id) => new CustomerEditorPresenter(editor, workshop, id);
+            window.HistoryCreated += (history, id) => new OrderHistoryPresenter(history, workshop, id);
+        };
         view.EditorCreated += editor => new EditorPresenter(editor, workshop);
         return kernel;
     }
