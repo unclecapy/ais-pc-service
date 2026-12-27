@@ -8,33 +8,30 @@ public sealed class ViewModelManager : IDisposable
 {
     private readonly StandardKernel kernel = new(new SimpleConfigModule());
 
-    public event Action<CustomersViewModel>? CustomersReady;
-    public event Action<OrdersViewModel>? ListReady;
-    public event Action<EditorViewModel>? EditorReady;
+    public event Action<ViewModel>? Ready;
     public event Func<int, bool>? DeleteRequested;
 
     /// <summary>Подключает команды списка до загрузки заказов и сообщает о готовности модели</summary>
     public void Start()
     {
-        var logic = kernel.Get<ILogic>();
-        var customers = kernel.Get<ICustomerLogic>();
-        var list = new OrdersViewModel(logic, customers);
+        var logic = kernel.Get<IWorkshop>();
+        var list = new OrdersViewModel(logic);
         list.CustomersRequested += () =>
         {
-            var directory = new CustomersViewModel(customers);
+            var directory = new CustomersViewModel(logic);
             directory.ReloadCommand.Execute(null);
-            CustomersReady?.Invoke(directory);
+            Ready?.Invoke(directory);
         };
         list.EditRequested += draft =>
         {
-            var choices = customers.ReadAll().Select(c => new CustomerDto(c.ID, c.Name, c.Phone)).ToList();
+            var choices = logic.ReadCustomers().Select(c => new CustomerDto(c.ID, c.Name, c.Phone)).ToList();
             if (choices.Count == 0) throw new ArgumentException("Сначала добавьте клиента в разделе «Клиенты»");
             var editor = new EditorViewModel(logic, draft, choices);
             editor.Saved += list.SelectSaved;
-            EditorReady?.Invoke(editor);
+            Ready?.Invoke(editor);
         };
         list.ConfirmDelete += id => DeleteRequested?.Invoke(id) == true;
-        list.Ready += () => ListReady?.Invoke(list);
+        list.Ready += () => Ready?.Invoke(list);
         list.Initialize();
     }
 

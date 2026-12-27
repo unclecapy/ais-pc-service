@@ -17,8 +17,6 @@ public class Logic : ILogic
         this.customers = customers;
     }
 
-    public event Action? Changed;
-
     /// <summary>Загружает заказы по возрастанию номера</summary>
     /// <returns>Список заказов, пустой при отсутствии записей</returns>
     public List<Order> ReadAll() => orders.ReadAll();
@@ -33,7 +31,6 @@ public class Logic : ILogic
     {
         Validate(order);
         orders.Add(order);
-        Changed?.Invoke();
     }
 
     /// <summary>Сохраняет изменения существующего заказа</summary>
@@ -43,7 +40,6 @@ public class Logic : ILogic
         Validate(order);
         if (order.ID <= 0) throw new ArgumentException("Выберите заказ");
         orders.Update(order);
-        Changed?.Invoke();
     }
 
     /// <summary>Удаляет заказ по его номеру</summary>
@@ -51,7 +47,6 @@ public class Logic : ILogic
     public void Delete(int id)
     {
         orders.Delete(id);
-        Changed?.Invoke();
     }
 
     /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>

@@ -27,10 +27,8 @@ public interface IOrderWriter
     void Update(Order order);
 }
 
-public interface IOrderList : IOrderReader
+public interface IOrderOperations : IOrderReader
 {
-    event Action? Changed;
-
     /// <summary>Удаляет заказ по его номеру</summary>
     /// <param name="id">Номер удаляемого заказа</param>
     void Delete(int id);
@@ -41,6 +39,11 @@ public interface IOrderList : IOrderReader
     bool Compatible(Order order);
 }
 
-public interface ILogic : IOrderList, IOrderWriter
+public interface IOrderList : IOrderOperations
+{
+    event Action? Changed;
+}
+
+public interface ILogic : IOrderOperations, IOrderWriter
 {
 }

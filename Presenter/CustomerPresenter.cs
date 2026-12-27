@@ -31,8 +31,8 @@ public class CustomerPresenter
     private void Save(CustomerDto dto)
     {
         var client = new Customer { ID = dto.ID, Name = dto.Name, Phone = dto.Phone };
-        if (client.ID == 0) logic.Add(client);
-        else logic.Update(client);
+        if (client.ID == 0) logic.AddCustomer(client);
+        else logic.UpdateCustomer(client);
         Refresh();
     }
 
@@ -40,7 +40,7 @@ public class CustomerPresenter
     /// <param name="id">Номер клиента</param>
     private void Delete(int id)
     {
-        logic.Delete(id);
+        logic.DeleteCustomer(id);
         Refresh();
     }
 }

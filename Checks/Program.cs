@@ -54,14 +54,14 @@ static class Program
             System.IO.Path.GetFileName(file) + ".before-customers-*.bak").Single();
         using (var kernel = new StandardKernel(new SimpleConfigModule()))
         {
-            var row = kernel.Get<ICustomerLogic>().GetReport().Single();
-            var logic = kernel.Get<ILogic>();
+            var row = kernel.Get<IWorkshop>().GetReport().Single();
+            var logic = kernel.Get<IWorkshop>();
             Check(row.Customer.Name == "Олег" && row.OrderCount == 2 && row.TotalSpent == 1900 &&
                   logic.ReadAll().Select(o => o.ID).SequenceEqual([7, 9]) && new System.IO.FileInfo(backup).Length > 0,
                   "Перенос прежней базы и резервная копия");
             logic.Delete(7);
             logic.Delete(9);
-            kernel.Get<ICustomerLogic>().Delete(row.Customer.ID);
+            kernel.Get<IWorkshop>().DeleteCustomer(row.Customer.ID);
         }
         System.IO.File.Delete(backup);
     }
@@ -87,18 +87,19 @@ static class Program
               "Выбор реализации " + first);
         Check(ReferenceEquals(repository, kernel.Get<IRepository<Order>>()),
               "Singleton " + first);
-        var clients = kernel.Get<ICustomerLogic>();
+        var clients = kernel.Get<IWorkshop>();
+        TestUnitOfWork(clients);
         var store = kernel.Get<IRepository<Customer>>();
         Check(ReferenceEquals(store, kernel.Get<IRepository<Customer>>()) &&
               (first == "ef" ? store is EntityRepository<Customer> : store is DapperRepository<Customer>),
               "Репозиторий клиентов и Singleton " + first);
         var directory = new CustomersViewModel(clients);
         directory.SaveCommand.Execute(null);
-        Check(directory.Message.Contains("имя") && clients.ReadAll().Count == 0, "Проверка имени клиента");
+        Check(directory.Message.Contains("имя") && clients.ReadCustomers().Count == 0, "Проверка имени клиента");
         directory.Name = "Саша";
         directory.Phone = "123";
         directory.SaveCommand.Execute(null);
-        Check(directory.Message.Contains("Телефон") && clients.ReadAll().Count == 0, "Проверка телефона клиента");
+        Check(directory.Message.Contains("Телефон") && clients.ReadCustomers().Count == 0, "Проверка телефона клиента");
         directory.Phone = "+7 999 111-22-33";
         directory.SaveCommand.Execute(null);
         var customer = directory.Rows.Single();
@@ -107,8 +108,11 @@ static class Program
         using var models = new ViewModelManager();
         OrdersViewModel? list = null;
         EditorViewModel? editor = null;
-        models.ListReady += ready => list = ready;
-        models.EditorReady += ready => editor = ready;
+        models.Ready += ready =>
+        {
+            if (ready is OrdersViewModel orders) list = orders;
+            if (ready is EditorViewModel draft) editor = draft;
+        };
         models.Start();
         var vm = list ?? throw new Exception("Нет модели списка");
         vm.NewCommand.Execute(null);
@@ -137,11 +141,11 @@ static class Program
         Check(vm.Orders.Count == 1, "Отказ от удаления");
         Environment.SetEnvironmentVariable("PC_STORE", second);
         using var other = new StandardKernel(new SimpleConfigModule());
-        var logic = other.Get<ILogic>();
+        var logic = other.Get<IWorkshop>();
         Check(logic.ReadById(id)?.BoardSocket == "AM4", first + " → " + second);
-        var otherClients = other.Get<ICustomerLogic>();
+        var otherClients = other.Get<IWorkshop>();
         var sameName = new Customer { Name = customer.Name };
-        otherClients.Add(sameName);
+        otherClients.AddCustomer(sameName);
         var extra = new Order { CustomerId = customer.ID, CpuSocket = "AM4", BoardSocket = "AM4", PartsCost = 1000, AssemblyFee = 200 };
         logic.Add(extra);
         var report = otherClients.GetReport();
@@ -153,7 +157,7 @@ static class Program
         directory.SaveCommand.Execute(null);
         vm.ReloadCommand.Execute(null);
         Check(vm.Orders.Count == 2 && vm.Orders.All(o => o.Customer == "Александр") &&
-              otherClients.ReadById(customer.ID)?.Phone == customer.Phone, "Изменение клиента и чтение через " + second);
+              otherClients.FindCustomer(customer.ID)?.Phone == customer.Phone, "Изменение клиента и чтение через " + second);
         directory.Selected = directory.Rows.Single(c => c.ID == customer.ID);
         directory.ConfirmDelete += _ => true;
         directory.DeleteCommand.Execute(null);
@@ -164,7 +168,7 @@ static class Program
               otherClients.GetOrders(sameName.ID).Single().ID == extra.ID, "История заказов по номеру клиента");
         Check(clients.GetReport().Single(r => r.Customer.ID == sameName.ID).TotalSpent == 1200, "Перенос заказа другому клиенту");
         logic.Delete(extra.ID);
-        otherClients.Delete(sameName.ID);
+        otherClients.DeleteCustomer(sameName.ID);
         try
         {
             extra.ID = 0;
@@ -188,8 +192,39 @@ static class Program
         }
         vm.ReloadCommand.Execute(null);
         Check(vm.Orders.Count == 0 && logic.ReadById(id) == null, "Удаление и обновление");
-        otherClients.Delete(customer.ID);
-        Check(clients.ReadAll().Count == 0, "Удаление клиента после последнего заказа");
+        otherClients.DeleteCustomer(customer.ID);
+        Check(clients.ReadCustomers().Count == 0, "Удаление клиента после последнего заказа");
+    }
+
+    /// <summary>Проверяет откат и фиксацию заказа вместе с новым клиентом</summary>
+    /// <param name="workshop">Фасад с выбранными реализациями репозиториев</param>
+    static void TestUnitOfWork(IWorkshop workshop)
+    {
+        var customer = new Customer { Name = "Пётр" };
+        var order = new Order { CpuSocket = "AM5", BoardSocket = "AM5", PartsCost = -1 };
+        int changes = 0;
+        /// <summary>Считает уведомления о завершённых операциях</summary>
+        void CountChange() => changes++;
+        workshop.Changed += CountChange;
+        try
+        {
+            workshop.RegisterWithOrder(customer, order);
+            throw new Exception("Ожидался отказ от отрицательной цены");
+        }
+        catch (ArgumentException error) when (error.Message.Contains("отрицательной"))
+        {
+            Check(changes == 0 && customer.ID == 0 && order.CustomerId == 0 &&
+                  workshop.ReadCustomers().Count == 0 && workshop.ReadAll().Count == 0,
+                  "Unit of Work отменяет запись клиента при ошибке заказа");
+        }
+        order.PartsCost = 25000;
+        workshop.RegisterWithOrder(customer, order);
+        workshop.Changed -= CountChange;
+        var saved = workshop.ReadAll().Single();
+        Check(changes == 1 && saved.Customer?.ID == customer.ID && saved.Customer.Orders.Single() == saved &&
+              saved.ID == order.ID, "Unit of Work сохраняет обе сущности, одно уведомление");
+        workshop.Delete(order.ID);
+        workshop.DeleteCustomer(customer.ID);
     }
 
     /// <summary>Проверяет одинаковое поведение обоих хранилищ на граничных случаях</summary>
@@ -248,16 +283,17 @@ static class Program
         using var kernel = Composition.Connect(form);
         using var clientsForm = new Forms.CustomersForm();
         clientsForm.ShowCustomers(choices);
-        var customers = kernel.Get<ICustomerLogic>();
-        customers.Add(new Customer { Name = "Проверка" });
+        var customers = kernel.Get<IWorkshop>();
+        customers.AddCustomer(new Customer { Name = "Проверка" });
         var view = new TestView();
         using var connected = Composition.Connect(view);
         view.Test();
-        Check(view.Updates == 4 && view.Count == 0, "MVP и обновления по событию Changed");
-        var window = new OrdersWindow();
-        var list = new OrdersViewModel(kernel.Get<ILogic>(), customers);
+        Check(view.Saved == 2 && view.Updates == 4 && view.Count == 0, "MVP и обновления по событию Changed");
+        var list = new OrdersViewModel(kernel.Get<IWorkshop>());
         list.Initialize();
-        window.Bind(list);
+        using var views = new ViewManager();
+        var window = views.ViewFor(list);
+        Check(window is OrdersWindow && ReferenceEquals(views.ViewFor(list), window), "Словарь окон по модели");
         PrepareWindow(window);
         Check(window.DataContext is OrdersViewModel, "Создание окон и привязка WPF");
         Check(((WpfButton)window.FindName("CustomersButton")).Command == list.CustomersCommand &&
@@ -267,18 +303,21 @@ static class Program
               ((WpfButton)window.FindName("DeleteButton")).Command == list.DeleteCommand,
               "Привязка команд списка к кнопкам WPF");
         window.Close();
-        var dialog = new EditorWindow();
-        var model = new EditorViewModel(kernel.Get<ILogic>(), new OrderDto(), choices);
-        dialog.Bind(model);
+        var reopened = views.ViewFor(list);
+        Check(!ReferenceEquals(window, reopened), "После закрытия окно удаляется из словаря");
+        reopened.Close();
+        var model = new EditorViewModel(kernel.Get<IWorkshop>(), new OrderDto(), choices);
+        var dialog = views.ViewFor(model);
+        Check(dialog is EditorWindow, "Выбор редактора по модели");
         PrepareWindow(dialog);
         Check(dialog.DataContext is EditorViewModel, "Отдельное окно редактора");
         var picker = (System.Windows.Controls.ComboBox)dialog.FindName("CustomerBox");
         picker.SelectedIndex = 0;
         Check(model.Draft.CustomerId == 7, "Выбор клиента в WPF");
-        var customerWindow = new CustomersWindow();
         var directory = new CustomersViewModel(customers);
         directory.ReloadCommand.Execute(null);
-        customerWindow.Bind(directory);
+        var customerWindow = views.ViewFor(directory);
+        Check(customerWindow is CustomersWindow, "Выбор справочника по модели");
         PrepareWindow(customerWindow);
         Check(((WpfButton)customerWindow.FindName("SaveCustomer")).Command == directory.SaveCommand &&
               directory.Rows.Count == 1, "Окно справочника WPF");
@@ -303,8 +342,9 @@ static class Program
     }
 }
 
-class TestView : IView
+class TestView : IView, IEditorView
 {
+    public event Action<IEditorView>? EditorCreated;
     public event Action<ICustomerView>? CustomersRequested;
     public event Action? RefreshRequested;
     public event Action? AddRequested;
@@ -317,14 +357,19 @@ class TestView : IView
     /// <summary>Имитирует подтверждение редактора</summary>
     /// <param name="order">Тестовая карточка</param>
     /// <param name="customers">Варианты выбора заказчика</param>
-    /// <returns>Карточка с изменённой стоимостью</returns>
-    public OrderDto Edit(OrderDto order, List<CustomerDto> customers)
+    public void Edit(OrderDto order, List<CustomerDto> customers)
     {
         order.CustomerId = customers.First().ID;
         order.CpuSocket = order.BoardSocket = "AM5";
         order.PartsCost += 100;
-        return order;
+        SaveRequested?.Invoke(order);
     }
+
+    public event Action<OrderDto>? SaveRequested;
+    public int Saved { get; private set; }
+
+    /// <summary>Отмечает успешную запись редактором</summary>
+    public void Accept() => Saved++;
 
     /// <summary>Запоминает число перерисовок и состояние тестового списка</summary>
     /// <param name="orders">Строки от презентера</param>
@@ -339,6 +384,7 @@ class TestView : IView
     /// <summary>Воспроизводит последовательность действий пользователя в WinForms</summary>
     public void Test()
     {
+        EditorCreated?.Invoke(this);
         using var directory = new Forms.CustomersForm();
         CustomersRequested?.Invoke(directory);
         RefreshRequested?.Invoke();

@@ -8,23 +8,23 @@ public interface ICustomerReader
 {
     /// <summary>Загружает справочник клиентов</summary>
     /// <returns>Клиенты по возрастанию номера</returns>
-    List<Customer> ReadAll();
+    List<Customer> ReadCustomers();
 
     /// <summary>Ищет клиента по номеру</summary>
     /// <param name="id">Номер клиента</param>
     /// <returns>Найденный клиент или null</returns>
-    Customer? ReadById(int id);
+    Customer? FindCustomer(int id);
 }
 
 public interface ICustomerLogic : ICustomerReader
 {
     /// <summary>Добавляет клиента и присваивает ему номер</summary>
     /// <param name="customer">Новая карточка</param>
-    void Add(Customer customer);
+    void AddCustomer(Customer customer);
 
     /// <summary>Меняет контактные данные без изменения связанных заказов</summary>
     /// <param name="customer">Карточка с номером клиента</param>
-    void Update(Customer customer);
+    void UpdateCustomer(Customer customer);
 
     /// <summary>Собирает историю заказов одного клиента по его номеру</summary>
     /// <param name="id">Номер клиента</param>
@@ -33,7 +33,7 @@ public interface ICustomerLogic : ICustomerReader
 
     /// <summary>Удаляет клиента без заказов</summary>
     /// <param name="id">Номер клиента</param>
-    void Delete(int id);
+    void DeleteCustomer(int id);
 
     /// <summary>Рассчитывает количество и общую стоимость заказов каждого клиента</summary>
     /// <returns>Строки отчёта, включая клиентов без заказов</returns>

@@ -62,8 +62,8 @@ public class CustomersViewModel : ViewModel
     private void Save()
     {
         var customer = new Customer { ID = Selected?.ID ?? 0, Name = Name, Phone = Phone };
-        if (customer.ID == 0) customers.Add(customer);
-        else customers.Update(customer);
+        if (customer.ID == 0) customers.AddCustomer(customer);
+        else customers.UpdateCustomer(customer);
         Reload();
         Message = $"Клиент №{customer.ID} сохранён";
     }
@@ -72,7 +72,7 @@ public class CustomersViewModel : ViewModel
     private void Delete()
     {
         if (Selected == null || ConfirmDelete?.Invoke(Selected.ID) != true) return;
-        customers.Delete(Selected.ID);
+        customers.DeleteCustomer(Selected.ID);
         Reload();
         Message = "Клиент удалён";
     }

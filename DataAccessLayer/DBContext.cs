@@ -14,7 +14,7 @@ public class DBContext : DbContext
     /// <param name="model">Конфигурация таблиц EF Core</param>
     protected override void OnModelCreating(ModelBuilder model)
     {
-        model.Entity<Order>().HasOne<Customer>().WithMany()
+        model.Entity<Order>().HasOne(o => o.Customer).WithMany(c => c.Orders)
             .HasForeignKey(o => o.CustomerId).OnDelete(DeleteBehavior.Restrict);
     }
 

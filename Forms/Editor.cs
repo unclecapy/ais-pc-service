@@ -2,8 +2,9 @@ using Shared;
 
 namespace Forms;
 
-public class Editor : Form
+public class Editor : Form, IEditorView
 {
+    public event Action<OrderDto>? SaveRequested;
     private readonly ComboBox customer = new() { DropDownStyle = ComboBoxStyle.DropDownList };
     private readonly ComboBox cpu = new(), board = new();
     private readonly NumericUpDown parts = new() { Maximum = int.MaxValue };
@@ -50,16 +51,18 @@ public class Editor : Form
         var save = new Button { Text = "Сохранить", AutoSize = true };
         save.Click += (_, _) =>
         {
-            if (customer.SelectedItem == null || string.IsNullOrWhiteSpace(cpu.Text)
-                || string.IsNullOrWhiteSpace(board.Text))
-                MessageBox.Show(this, "Выберите клиента и заполните оба сокета.");
-            else DialogResult = DialogResult.OK;
+            try { SaveRequested?.Invoke(Result(order.ID)); }
+            catch (ArgumentException error) { MessageBox.Show(this, error.Message); }
+            catch (Exception) { MessageBox.Show(this, "Заказ не сохранён. Проверьте доступ к базе."); }
         };
         fields.Controls.Add(cancel, 0, 6);
         fields.Controls.Add(save, 1, 6);
         AcceptButton = save;
         CancelButton = cancel;
     }
+
+    /// <summary>Завершает диалог после подтверждения презентером</summary>
+    public void Accept() => DialogResult = DialogResult.OK;
 
     /// <summary>Размещает подпись и поле в одной строке редактора</summary>
     /// <param name="fields">Таблица элементов</param>

@@ -13,46 +13,59 @@ public class View : Window
 public sealed class ViewManager : IDisposable
 {
     private readonly ViewModelManager models = new();
-    private OrdersWindow? orders;
+    private readonly Dictionary<ViewModel, View> windows = new();
+    private View? orders;
 
-    /// <summary>Подписывается на события менеджера моделей до начала загрузки заказов</summary>
+    /// <summary>Подписывается на готовность моделей до запуска менеджера</summary>
     public void Start()
     {
-        models.CustomersReady += ShowCustomers;
-        models.ListReady += ShowOrders;
-        models.EditorReady += ShowEditor;
+        models.Ready += Show;
         models.DeleteRequested += ConfirmDelete;
         models.Start();
     }
 
-    /// <summary>Показывает справочник и подтверждает удаление выбранного клиента</summary>
-    /// <param name="model">Подготовленная модель справочника</param>
-    private void ShowCustomers(CustomersViewModel model)
+    /// <summary>Находит окно модели или создаёт его при первом обращении</summary>
+    /// <param name="model">Готовая модель представления</param>
+    /// <returns>Окно с установленным контекстом данных</returns>
+    public View ViewFor(ViewModel model)
     {
-        var window = new CustomersWindow { Owner = orders };
+        if (windows.TryGetValue(model, out var existing)) return existing;
+        View window = model switch
+        {
+            OrdersViewModel => new OrdersWindow(),
+            EditorViewModel => new EditorWindow(),
+            CustomersViewModel => new CustomersWindow(),
+            _ => throw new ArgumentException("Для модели нет окна")
+        };
+        windows.Add(model, window);
         window.Bind(model);
-        model.ConfirmDelete += id => MessageBox.Show(window, $"Удалить клиента №{id}?", "Клиенты",
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        window.Closed += (_, _) => windows.Remove(model);
+        return window;
+    }
+
+    /// <summary>Открывает основное окно или модальный диалог для подготовленной модели</summary>
+    /// <param name="model">Модель, поступившая от менеджера</param>
+    private void Show(ViewModel model)
+    {
+        var window = ViewFor(model);
+        if (window.IsVisible)
+        {
+            window.Activate();
+            return;
+        }
+        if (model is OrdersViewModel)
+        {
+            orders = window;
+            orders.Show();
+            return;
+        }
+        window.Owner = orders;
+        if (model is EditorViewModel editor)
+            editor.Saved += _ => windows[editor].Close();
+        if (model is CustomersViewModel customers)
+            customers.ConfirmDelete += id => MessageBox.Show(windows[customers], $"Удалить клиента №{id}?", "Клиенты",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
         window.ShowDialog();
-    }
-
-    /// <summary>Открывает главное окно с загруженным списком заказов</summary>
-    /// <param name="model">Готовая модель списка</param>
-    private void ShowOrders(OrdersViewModel model)
-    {
-        orders = new OrdersWindow();
-        orders.Bind(model);
-        orders.Show();
-    }
-
-    /// <summary>Блокирует список на время редактирования и отменяет правки при закрытии без сохранения</summary>
-    /// <param name="model">Модель редактируемой карточки</param>
-    private void ShowEditor(EditorViewModel model)
-    {
-        var editor = new EditorWindow { Owner = orders };
-        editor.Bind(model);
-        model.Saved += _ => editor.Close();
-        editor.ShowDialog();
     }
 
     /// <summary>Уточняет номер удаляемого заказа, по умолчанию выбирает отказ</summary>

@@ -55,6 +55,7 @@ public class OrdersForm : Form, IView
         bar.Controls.Add(button);
     }
 
+    public event Action<IEditorView>? EditorCreated;
     public event Action<ICustomerView>? CustomersRequested;
     public event Action? RefreshRequested;
     public event Action? AddRequested;
@@ -64,11 +65,11 @@ public class OrdersForm : Form, IView
     /// <summary>Открывает карточку для ввода данных</summary>
     /// <param name="order">Начальные значения полей</param>
     /// <param name="customers">Варианты выбора заказчика</param>
-    /// <returns>Заполненная карточка или null при отмене</returns>
-    public OrderDto? Edit(OrderDto order, List<CustomerDto> customers)
+    public void Edit(OrderDto order, List<CustomerDto> customers)
     {
         using var editor = new Editor(order, customers);
-        return editor.ShowDialog(this) == DialogResult.OK ? editor.Result(order.ID) : null;
+        EditorCreated?.Invoke(editor);
+        editor.ShowDialog(this);
     }
 
     /// <summary>Заменяет строки таблицы переданными заказами</summary>

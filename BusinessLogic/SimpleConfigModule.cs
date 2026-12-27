@@ -13,10 +13,12 @@ public class SimpleConfigModule : NinjectModule
         bool dapper = Environment.GetEnvironmentVariable("PC_STORE") == "dapper";
         RegisterRepository(OrderSql.Queries, dapper);
         RegisterRepository(CustomerSql.Queries, dapper);
+        Bind<UnitOfWork>().ToSelf().InSingletonScope();
+        Bind<IUnitOfWork>().ToMethod(c => c.Kernel.Get<UnitOfWork>());
         Bind<ILogic>().To<Logic>().InSingletonScope();
         Bind<IOrderReader>().ToMethod(c => c.Kernel.Get<ILogic>());
         Bind<ICustomerLogic>().To<CustomerLogic>().InSingletonScope();
-        Bind<ICustomerReader>().ToMethod(c => c.Kernel.Get<ICustomerLogic>());
+        Bind<IWorkshop>().To<WorkshopFacade>().InSingletonScope();
     }
 
     /// <summary>Регистрирует один репозиторий для указанного типа сущности</summary>

@@ -19,16 +19,16 @@ public class CustomerLogic : ICustomerLogic
 
     /// <summary>Загружает справочник клиентов</summary>
     /// <returns>Клиенты по возрастанию номера</returns>
-    public List<Customer> ReadAll() => customers.ReadAll();
+    public List<Customer> ReadCustomers() => customers.ReadAll();
 
     /// <summary>Ищет клиента по номеру</summary>
     /// <param name="id">Номер клиента</param>
     /// <returns>Найденный клиент или null</returns>
-    public Customer? ReadById(int id) => customers.ReadById(id);
+    public Customer? FindCustomer(int id) => customers.ReadById(id);
 
     /// <summary>Добавляет клиента и присваивает ему номер</summary>
     /// <param name="customer">Новая карточка</param>
-    public void Add(Customer customer)
+    public void AddCustomer(Customer customer)
     {
         Validate(customer);
         customers.Add(customer);
@@ -36,7 +36,7 @@ public class CustomerLogic : ICustomerLogic
 
     /// <summary>Меняет контактные данные без изменения связанных заказов</summary>
     /// <param name="customer">Карточка с номером клиента</param>
-    public void Update(Customer customer)
+    public void UpdateCustomer(Customer customer)
     {
         Validate(customer);
         customers.Update(customer);
@@ -50,7 +50,7 @@ public class CustomerLogic : ICustomerLogic
 
     /// <summary>Удаляет клиента без заказов</summary>
     /// <param name="id">Номер клиента</param>
-    public void Delete(int id)
+    public void DeleteCustomer(int id)
     {
         if (GetOrders(id).Count > 0)
             throw new ArgumentException("У клиента есть заказы. Сначала перенесите их другому клиенту или удалите.");
@@ -62,9 +62,28 @@ public class CustomerLogic : ICustomerLogic
     public List<CustomerSummary> GetReport()
     {
         var history = orders.ReadAll().ToLookup(o => o.CustomerId);
-        return customers.ReadAll().Select(c => new CustomerSummary(
-            c, history[c.ID].Count(), history[c.ID].Sum(orders.Total))).ToList();
+        var report = new List<CustomerSummary>();
+        foreach (var customer in customers.ReadAll())
+        {
+            foreach (var order in history[customer.ID])
+            {
+                order.Customer = customer;
+                customer.Orders.Add(order);
+            }
+            report.Add(new CustomerSummary(customer, OrderCount(customer), TotalSpent(customer)));
+        }
+        return report;
     }
+
+    /// <summary>Подсчитывает заказы клиента по его истории</summary>
+    /// <param name="customer">Клиент с загруженными заказами</param>
+    /// <returns>Количество заказов</returns>
+    public int OrderCount(Customer customer) => customer.Orders.Count;
+
+    /// <summary>Суммирует стоимость комплектующих и сборки по всем заказам клиента</summary>
+    /// <param name="customer">Клиент с загруженными заказами</param>
+    /// <returns>Сумма в рублях</returns>
+    public long TotalSpent(Customer customer) => customer.Orders.Sum(orders.Total);
 
     /// <summary>Проверяет имя и необязательный номер телефона</summary>
     /// <param name="customer">Введённые контактные данные</param>

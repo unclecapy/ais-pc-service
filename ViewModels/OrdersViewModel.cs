@@ -8,7 +8,6 @@ namespace ViewModels;
 public class OrdersViewModel : ViewModel
 {
     private readonly IOrderList logic;
-    private readonly ICustomerReader customers;
     private OrderDto? selected;
 
     public event Action? CustomersRequested;
@@ -35,11 +34,9 @@ public class OrdersViewModel : ViewModel
 
     /// <summary>Связывает команды списка с операциями над заказами</summary>
     /// <param name="logic">Чтение, расчёты и удаление заказов</param>
-    /// <param name="customers">Справочник клиентов</param>
-    public OrdersViewModel(IOrderList logic, ICustomerReader customers)
+    public OrdersViewModel(IOrderList logic)
     {
         this.logic = logic;
-        this.customers = customers;
         CustomersCommand = new RelayCommand(() => Run(() =>
         {
             CustomersRequested?.Invoke();
@@ -64,18 +61,16 @@ public class OrdersViewModel : ViewModel
     {
         if (Selected == null) return;
         var order = logic.ReadById(Selected.ID) ?? throw new ArgumentException("Заказ уже удалён. Обновите список.");
-        var customer = customers.ReadById(order.CustomerId) ?? throw new ArgumentException("Клиент удалён");
-        EditRequested?.Invoke(OrderMapper.ToDto(order, customer.Name, logic.Total(order), logic.Compatible(order)));
+        EditRequested?.Invoke(OrderMapper.ToDto(order, order.Customer!.Name, logic.Total(order), logic.Compatible(order)));
     }
 
     /// <summary>Перечитывает заказы и обновляет вычисленные суммы и отметки о сокетах</summary>
     private void Reload()
     {
         var rows = logic.ReadAll();
-        var names = customers.ReadAll().ToDictionary(c => c.ID, c => c.Name);
         Selected = null;
         Orders.Clear();
-        foreach (var row in rows) Orders.Add(OrderMapper.ToDto(row, names[row.CustomerId], logic.Total(row), logic.Compatible(row)));
+        foreach (var row in rows) Orders.Add(OrderMapper.ToDto(row, row.Customer!.Name, logic.Total(row), logic.Compatible(row)));
         Message = $"Заказов в списке: {Orders.Count}";
     }
 
