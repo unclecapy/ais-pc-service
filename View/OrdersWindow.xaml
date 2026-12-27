@@ -1,74 +1,38 @@
 <local:View x:Class="Desktop.OrdersWindow" xmlns:local="clr-namespace:Desktop"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="Мастерская • Сборка ПК" Width="1080" Height="700" MinWidth="800" MinHeight="390"
-    WindowStartupLocation="CenterScreen" Background="#F1F4F8" Foreground="#162E43" FontSize="14">
-    <local:View.Resources>
-        <Style TargetType="Button">
-            <Setter Property="Padding" Value="14,7"/>
-            <Setter Property="Background" Value="#E4ECF4"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-        </Style>
-        <Style TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="#DFE9F2"/>
-            <Setter Property="Padding" Value="6,10"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-        </Style>
-    </local:View.Resources>
-    <DockPanel Margin="24">
-        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,20">
-            <Button DockPanel.Dock="Right" Content="Обновить" x:Name="ReloadButton" Command="{Binding ReloadCommand}"/>
-            <Button DockPanel.Dock="Right" Content="Удалить" Foreground="#9B3241"
-                    x:Name="DeleteButton" Command="{Binding DeleteCommand}" Margin="0,0,10,0"/>
-            <Button DockPanel.Dock="Right" Content="Изменить" x:Name="EditButton" Command="{Binding EditCommand}" Margin="0,0,10,0"/>
-            <Button DockPanel.Dock="Right" Content="+ Новый заказ" x:Name="NewButton" Command="{Binding NewCommand}"
-                    Margin="0,0,10,0" Background="#163B5C" Foreground="White"/>
-            <Button DockPanel.Dock="Right" Content="Клиенты" x:Name="CustomersButton"
-                    Command="{Binding CustomersCommand}" Margin="0,0,10,0"/>
-            <TextBlock Text="Заказы" FontSize="24" FontWeight="SemiBold"/>
-        </DockPanel>
-        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Margin="0,14,0,0" TextWrapping="Wrap"/>
-        <DataGrid ItemsSource="{Binding Orders}" SelectedItem="{Binding Selected, Mode=TwoWay}"
-                  CanUserDeleteRows="False" IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single"
-                  HeadersVisibility="Column" Background="White" BorderThickness="0"
-                  RowHeight="40" AlternatingRowBackground="#F6F9FC" GridLinesVisibility="None">
+    Title="Заказы на сборку ПК" Width="915" Height="450" MinWidth="730" MinHeight="300"
+    Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" FontSize="13"
+    WindowStartupLocation="CenterScreen">
+    <DockPanel Margin="10">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+            <Button x:Name="NewButton" Content="Добавить заказ" Command="{Binding NewCommand}" Padding="10,4"/>
+            <Button x:Name="EditButton" Content="Изменить" Command="{Binding EditCommand}" Width="90" Margin="6,0"/>
+            <Button x:Name="DeleteButton" Content="Удалить" Command="{Binding DeleteCommand}" Width="85"/>
+            <Button x:Name="ReloadButton" Content="Обновить" Command="{Binding ReloadCommand}" Width="90" Margin="6,0,20,0"/>
+            <Button x:Name="CustomersButton" Content="Клиенты..." Command="{Binding CustomersCommand}" Width="95"/>
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Message}" Margin="0,6,0,0" TextWrapping="Wrap"/>
+        <DataGrid ItemsSource="{Binding Orders}" SelectedItem="{Binding Selected}"
+                  IsReadOnly="True" AutoGenerateColumns="False" SelectionMode="Single" CanUserDeleteRows="False"
+                  HeadersVisibility="Column" RowHeight="24" ColumnHeaderHeight="26" Background="White"
+                  HorizontalGridLinesBrush="LightGray" VerticalGridLinesBrush="LightGray">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="№" Binding="{Binding ID}" Width="45"/>
-                <DataGridTemplateColumn Header="Заказчик" Width="*" MinWidth="110">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <TextBlock VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
-                                <Run Text="№"/><Run Text="{Binding CustomerId, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Customer, Mode=OneWay}"/>
-                            </TextBlock>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-                <DataGridTextColumn Header="CPU" Binding="{Binding CpuSocket}" Width="85"/>
-                <DataGridTextColumn Header="Плата" Binding="{Binding BoardSocket}" Width="85"/>
-                <DataGridTextColumn Header="Детали ₽" Binding="{Binding PartsCost}" Width="94"/>
-                <DataGridTextColumn Header="Сборка ₽" Binding="{Binding AssemblyFee}" Width="88"/>
-                <DataGridTextColumn Header="Итого ₽" Binding="{Binding Total}" Width="100" FontWeight="Bold"/>
-                <DataGridTemplateColumn Header="Сокеты" Width="112">
-                    <DataGridTemplateColumn.CellTemplate>
-                        <DataTemplate>
-                            <TextBlock VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="Разные"/>
-                                        <Setter Property="Foreground" Value="#B34330"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Compatible}" Value="True">
-                                                <Setter Property="Text" Value="Совпадают"/>
-                                                <Setter Property="Foreground" Value="#08695F"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                        </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
+                <DataGridTextColumn Header="№" Binding="{Binding ID}" Width="42"/>
+                <DataGridTextColumn Header="Клиент" Width="*" MinWidth="140" SortMemberPath="Customer">
+                    <DataGridTextColumn.Binding>
+                        <MultiBinding StringFormat="№{0}  {1}" Mode="OneWay">
+                            <Binding Path="CustomerId"/>
+                            <Binding Path="Customer"/>
+                        </MultiBinding>
+                    </DataGridTextColumn.Binding>
+                </DataGridTextColumn>
+                <DataGridTextColumn Header="Сокет CPU" Binding="{Binding CpuSocket}" Width="85"/>
+                <DataGridTextColumn Header="Сокет платы" Binding="{Binding BoardSocket}" Width="95"/>
+                <DataGridTextColumn Header="Детали, ₽" Binding="{Binding PartsCost}" Width="85"/>
+                <DataGridTextColumn Header="Сборка, ₽" Binding="{Binding AssemblyFee}" Width="85"/>
+                <DataGridTextColumn Header="Итого, ₽" Binding="{Binding Total}" Width="90"/>
+                <DataGridCheckBoxColumn Header="Совместимы" Binding="{Binding Compatible}" Width="95"/>
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

@@ -1,68 +1,56 @@
 <local:View x:Class="Desktop.EditorWindow" xmlns:local="clr-namespace:Desktop"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="{Binding Title}" Width="490" Height="540" MinWidth="380" MinHeight="370"
-    WindowStartupLocation="CenterOwner" Background="#F1F4F8" Foreground="#162E43" FontSize="14">
-    <local:View.Resources>
-        <Style TargetType="TextBox">
-            <Setter Property="Padding" Value="7,5"/>
-            <Setter Property="Margin" Value="0,4,0,12"/>
-        </Style>
-        <Style TargetType="ComboBox">
-            <Setter Property="IsEditable" Value="True"/>
-            <Setter Property="IsTextSearchEnabled" Value="False"/>
-            <Setter Property="ItemsSource" Value="{Binding Sockets}"/>
-            <Setter Property="Padding" Value="7,5"/>
-            <Setter Property="Margin" Value="0,4,0,12"/>
-        </Style>
-    </local:View.Resources>
-    <DockPanel Margin="22">
-        <StackPanel DockPanel.Dock="Bottom">
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="#972E21" Margin="0,6"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="Отмена" IsCancel="True" Padding="16,8" Margin="0,0,10,0"/>
-                <Button x:Name="SaveButton" Content="Сохранить" Command="{Binding SaveCommand}" Padding="16,8"
-                        Background="#08695F" Foreground="White" IsDefault="True">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding ElementName=Parts, Path=(Validation.HasError)}" Value="True">
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                </DataTrigger>
-                                <DataTrigger Binding="{Binding ElementName=Fee, Path=(Validation.HasError)}" Value="True">
-                                    <Setter Property="IsEnabled" Value="False"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Button.Style>
-                </Button>
-            </StackPanel>
+    Title="{Binding Title}" Width="445" SizeToContent="Height" ResizeMode="NoResize"
+    Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}" FontSize="13"
+    WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="12">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="34"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Клиент" VerticalAlignment="Center"/>
+            <ComboBox x:Name="CustomerBox" Grid.Column="1" Margin="12,4,0,4" ItemsSource="{Binding Customers}"
+                      DisplayMemberPath="Label" SelectedValuePath="ID" SelectedValue="{Binding Draft.CustomerId, Mode=TwoWay}"/>
+            <TextBlock Grid.Row="1" Text="Сокет процессора" VerticalAlignment="Center"/>
+            <ComboBox x:Name="Cpu" Grid.Row="1" Grid.Column="1" Margin="12,4,0,4" IsEditable="True" IsTextSearchEnabled="False"
+                      ItemsSource="{Binding Sockets}" Text="{Binding Draft.CpuSocket, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBlock Grid.Row="2" Text="Сокет платы" VerticalAlignment="Center"/>
+            <ComboBox x:Name="Board" Grid.Row="2" Grid.Column="1" Margin="12,4,0,4" IsEditable="True" IsTextSearchEnabled="False"
+                      ItemsSource="{Binding Sockets}" Text="{Binding Draft.BoardSocket, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBlock Grid.Row="3" Text="Комплектующие, ₽" VerticalAlignment="Center"/>
+            <TextBox x:Name="Parts" Grid.Row="3" Grid.Column="1" Margin="12,4,0,4" VerticalContentAlignment="Center"
+                     Text="{Binding Draft.PartsCost, UpdateSourceTrigger=PropertyChanged}"/>
+            <TextBlock Grid.Row="4" Text="Сборка, ₽" VerticalAlignment="Center"/>
+            <TextBox x:Name="Fee" Grid.Row="4" Grid.Column="1" Margin="12,4,0,4" VerticalContentAlignment="Center"
+                     Text="{Binding Draft.AssemblyFee, UpdateSourceTrigger=PropertyChanged}"/>
+        </Grid>
+        <TextBlock Text="Сокет можно ввести вручную. Суммы указывайте в целых рублях." TextWrapping="Wrap" Margin="0,6"/>
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" Foreground="DarkRed"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button x:Name="SaveButton" Content="Сохранить" Command="{Binding SaveCommand}" Width="98" Height="27" IsDefault="True">
+                <Button.Style>
+                    <Style TargetType="Button">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ElementName=Parts, Path=(Validation.HasError)}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ElementName=Fee, Path=(Validation.HasError)}" Value="True">
+                                <Setter Property="IsEnabled" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+            </Button>
+            <Button Content="Отмена" IsCancel="True" Width="85" Margin="6,0,0,0"/>
         </StackPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Margin="2">
-                <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Margin="0,0,0,16"/>
-                <TextBlock Text="Заказчик"/>
-                <ComboBox x:Name="CustomerBox" ItemsSource="{Binding Customers}" IsEditable="False"
-                          DisplayMemberPath="Label" SelectedValuePath="ID"
-                          SelectedValue="{Binding Draft.CustomerId, Mode=TwoWay}"/>
-                <TextBlock Text="Сокет процессора"/>
-                <ComboBox x:Name="Cpu" Text="{Binding Draft.CpuSocket, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Сокет материнской платы"/>
-                <ComboBox x:Name="Board" Text="{Binding Draft.BoardSocket, UpdateSourceTrigger=PropertyChanged}"/>
-                <TextBlock Text="Если сокета нет в списке, введите его вручную." TextWrapping="Wrap" Margin="0,0,0,16"/>
-                <Grid>
-                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-                    <StackPanel Margin="0,0,8,0">
-                        <TextBlock Text="Комплектующие, ₽"/>
-                        <TextBox x:Name="Parts" Text="{Binding Draft.PartsCost, UpdateSourceTrigger=PropertyChanged}"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
-                        <TextBlock Text="Сборка, ₽"/>
-                        <TextBox x:Name="Fee" Text="{Binding Draft.AssemblyFee, UpdateSourceTrigger=PropertyChanged}"/>
-                    </StackPanel>
-                </Grid>
-                <TextBlock Text="Укажите целые суммы от 0 до 2 147 483 647 ₽." TextWrapping="Wrap"/>
-            </StackPanel>
-        </ScrollViewer>
-    </DockPanel>
+    </StackPanel>
 </local:View>
