@@ -8,6 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="../View/View.csproj" />
     <ProjectReference Include="../Presenter/Presenter.csproj" />
+    <ProjectReference Include="../Terminal/Terminal.csproj" />
     <ProjectReference Include="../Forms/Forms.csproj" />
   </ItemGroup>
 </Project>

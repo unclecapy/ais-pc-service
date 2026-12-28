@@ -82,16 +82,19 @@ static class Program
     {
         Environment.SetEnvironmentVariable("PC_STORE", first);
         using var kernel = new StandardKernel(new SimpleConfigModule());
-        var repository = kernel.Get<IRepository<Order>>();
+        var work = kernel.Get<IUnitOfWork>();
+        var repository = work.Orders;
         Check(first == "ef" ? repository is EntityRepository<Order> : repository is DapperRepository<Order>,
               "Выбор реализации " + first);
-        Check(ReferenceEquals(repository, kernel.Get<IRepository<Order>>()),
+        Check(ReferenceEquals(repository, kernel.Get<IUnitOfWork>().Orders),
               "Singleton " + first);
         var clients = kernel.Get<IWorkshop>();
+        TestConsole(clients);
+        TestRollback(work);
         TestUnitOfWork(clients);
         TestCustomerEditor(clients);
-        var store = kernel.Get<IRepository<Customer>>();
-        Check(ReferenceEquals(store, kernel.Get<IRepository<Customer>>()) &&
+        var store = kernel.Get<IUnitOfWork>().Customers;
+        Check(ReferenceEquals(store, kernel.Get<IUnitOfWork>().Customers) &&
               (first == "ef" ? store is EntityRepository<Customer> : store is DapperRepository<Customer>),
               "Репозиторий клиентов и Singleton " + first);
         var directory = new CustomersViewModel(clients);
@@ -105,7 +108,7 @@ static class Program
         directory.SaveCommand.Execute(null);
         var customer = directory.Rows.Single();
         Check(customer.OrderCount == 0 && customer.TotalSpent == 0, "Добавление клиента без заказов");
-        CheckContract(repository, customer.ID);
+        work.Execute(() => CheckContract(work, customer.ID));
         using var models = new ViewModelManager();
         OrdersViewModel? list = null;
         EditorViewModel? editor = null;
@@ -245,6 +248,79 @@ static class Program
         workshop.DeleteCustomer(id);
     }
 
+    /// <summary>Передаёт команды реальному консольному меню с теми же презентерами, что у форм</summary>
+    /// <param name="workshop">Фасад для проверки записей в тестовой базе</param>
+    static void TestConsole(IWorkshop workshop)
+    {
+        var input = Console.In;
+        var output = Console.Out;
+        using var log = new System.IO.StringWriter();
+        try
+        {
+            Console.SetOut(log);
+            Console.SetIn(new System.IO.StringReader("7\nЛена\n\nAM4\nAM4\n-1\n10\n0\n"));
+            Composition.RunConsole(new Terminal.ConsoleView());
+            Check(log.ToString().Contains("отрицательной") && workshop.ReadCustomers().Count == 0,
+                  "Ошибка заказа из консоли отменяет регистрацию");
+
+            Console.SetIn(new System.IO.StringReader("7\nЛена\n\nAM4\nAM4\n300\n10\n0\n"));
+            Composition.RunConsole(new Terminal.ConsoleView());
+            var first = workshop.ReadAll().Single();
+            int id = first.CustomerId;
+            Console.SetIn(new System.IO.StringReader(
+                $"2\n{id}\nAM4\nAM5\n200\n20\n5\n{first.ID}\n6\n4\n{id}\n2\n{id}\nАнна\n\n0\n0\n"));
+            Composition.RunConsole(new Terminal.ConsoleView());
+        }
+        finally
+        {
+            Console.SetIn(input);
+            Console.SetOut(output);
+        }
+        var report = workshop.GetReport().Single();
+        var text = log.ToString();
+        Check(report.Customer.Name == "Анна" && report.OrderCount == 2 && report.TotalSpent == 530 &&
+              text.Contains("Заказ сохранён") && text.Contains("сумма: 530") && text.Contains("различаются") &&
+              !text.Contains("Ошибка операции"), "MVP консоли, редакторы клиента и заказа, история и сумма");
+        foreach (var order in report.Customer.Orders) workshop.Delete(order.ID);
+        workshop.DeleteCustomer(report.Customer.ID);
+    }
+
+    /// <summary>Имитирует ошибку после обеих вставок, но до фиксации транзакции</summary>
+    /// <param name="work">Единица работы выбранного хранилища</param>
+    static void TestRollback(IUnitOfWork work)
+    {
+        var customer = new Customer { Name = "Вера" };
+        var order = new Order { CpuSocket = "AM4", BoardSocket = "AM4" };
+        try
+        {
+            work.Customers.Add(customer);
+            throw new Exception("Запись вне транзакции");
+        }
+        catch (InvalidOperationException)
+        {
+            Check(work.Customers.ReadAll().Count == 0, "Запись без Unit of Work запрещена");
+        }
+        try
+        {
+            work.Execute(() =>
+            {
+                work.Customers.Add(customer);
+                order.CustomerId = customer.ID;
+                work.Orders.Add(order);
+                Check(work.Customers.ReadById(customer.ID) != null &&
+                      work.Orders.ReadById(order.ID)?.CustomerId == customer.ID,
+                      "Оба репозитория видят изменения внутри общей транзакции");
+                throw new OperationCanceledException();
+            });
+            throw new Exception("Ожидалась отмена транзакции");
+        }
+        catch (OperationCanceledException)
+        {
+            Check(work.Customers.ReadAll().Count == 0 && work.Orders.ReadAll().Count == 0,
+                  "Откат обеих вставок до фиксации транзакции");
+        }
+    }
+
     /// <summary>Проверяет откат и фиксацию заказа вместе с новым клиентом</summary>
     /// <param name="workshop">Фасад с выбранными реализациями репозиториев</param>
     static void TestUnitOfWork(IWorkshop workshop)
@@ -277,10 +353,11 @@ static class Program
     }
 
     /// <summary>Проверяет одинаковое поведение обоих хранилищ на граничных случаях</summary>
-    /// <param name="repository">Проверяемое хранилище заказов</param>
+    /// <param name="work">Единица работы с открытой транзакцией</param>
     /// <param name="customerId">Номер тестового клиента</param>
-    static void CheckContract(IRepository<Order> repository, int customerId)
+    static void CheckContract(IUnitOfWork work, int customerId)
     {
+        var repository = work.Orders;
         var a = new Order { CustomerId = customerId };
         var b = new Order { CustomerId = customerId };
         repository.Add(a);

@@ -16,7 +16,7 @@ public interface ICustomerReader
     Customer? FindCustomer(int id);
 }
 
-public interface ICustomerLogic : ICustomerReader
+public interface ICustomerStore : ICustomerReader
 {
     /// <summary>Добавляет клиента и присваивает ему номер</summary>
     /// <param name="customer">Новая карточка</param>
@@ -26,14 +26,17 @@ public interface ICustomerLogic : ICustomerReader
     /// <param name="customer">Карточка с номером клиента</param>
     void UpdateCustomer(Customer customer);
 
+    /// <summary>Удаляет клиента без заказов</summary>
+    /// <param name="id">Номер клиента</param>
+    void DeleteCustomer(int id);
+}
+
+public interface ICustomerReports
+{
     /// <summary>Собирает историю заказов одного клиента по его номеру</summary>
     /// <param name="id">Номер клиента</param>
     /// <returns>Заказы клиента по возрастанию номера</returns>
     List<Order> GetOrders(int id);
-
-    /// <summary>Удаляет клиента без заказов</summary>
-    /// <param name="id">Номер клиента</param>
-    void DeleteCustomer(int id);
 
     /// <summary>Рассчитывает количество и общую стоимость заказов каждого клиента</summary>
     /// <returns>Строки отчёта, включая клиентов без заказов</returns>
@@ -43,4 +46,8 @@ public interface ICustomerLogic : ICustomerReader
     /// <param name="id">Номер клиента</param>
     /// <returns>История одного клиента</returns>
     CustomerSummary GetHistory(int id);
+}
+
+public interface ICustomerLogic : ICustomerStore, ICustomerReports
+{
 }

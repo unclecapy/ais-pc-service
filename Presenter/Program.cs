@@ -20,7 +20,15 @@ static class Program
 
 public static class Composition
 {
-    /// <summary>Связывает каждую форму с её презентером и общим фасадом</summary>
+    /// <summary>Запускает консоль с теми же презентерами, что и WinForms</summary>
+    /// <param name="view">Главное меню консоли</param>
+    public static void RunConsole(IConsoleView view)
+    {
+        using var kernel = Connect(view);
+        view.Run();
+    }
+
+    /// <summary>Подключает общие презентеры к представлениям заказов и клиентов</summary>
     /// <param name="view">Главное представление заказов</param>
     /// <returns>Контейнер на время работы приложения</returns>
     public static IKernel Connect(IView view)
@@ -28,6 +36,7 @@ public static class Composition
         var kernel = new StandardKernel(new SimpleConfigModule());
         var workshop = kernel.Get<IWorkshop>();
         new OrderPresenter(view, workshop);
+        if (view is IConsoleView console) new ConsolePresenter(console, workshop);
         view.CustomersRequested += window =>
         {
             new CustomerPresenter(window, workshop);

@@ -4,6 +4,7 @@ namespace DataAccessLayer;
 
 /// <summary>Хранение сущностей с целочисленным идентификатором</summary>
 /// <typeparam name="T">Тип сохраняемой сущности</typeparam>
+/// <remarks>Изменения допустимы только внутри IUnitOfWork.Execute, иначе возникает InvalidOperationException</remarks>
 public interface IRepository<T> where T : class, IDomainObject
 {
     /// <summary>Добавляет новую сущность и присваивает ей идентификатор</summary>

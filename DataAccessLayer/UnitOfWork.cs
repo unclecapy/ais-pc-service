@@ -1,21 +1,28 @@
 using Microsoft.EntityFrameworkCore;
+using Model;
 
 namespace DataAccessLayer;
 
 public interface IUnitOfWork
 {
+    IRepository<Order> Orders { get; }
+    IRepository<Customer> Customers { get; }
+
     /// <summary>Выполняет операции репозиториев в одной транзакции или отменяет их все</summary>
     /// <param name="action">Связанные изменения данных</param>
     void Execute(Action action);
 }
 
-public sealed class UnitOfWork : IUnitOfWork
+public abstract class UnitOfWork : IUnitOfWork
 {
+    public abstract IRepository<Order> Orders { get; }
+    public abstract IRepository<Customer> Customers { get; }
+
     private readonly Lock gate = new();
     private DBContext? current;
 
     /// <summary>Подготавливает схему один раз при создании единицы работы</summary>
-    public UnitOfWork() => DBContext.Initialize();
+    protected UnitOfWork() => DBContext.Initialize();
 
     /// <summary>Открывает общий контекст и фиксирует изменения только после успешного выполнения всех действий</summary>
     /// <param name="action">Связанные изменения данных</param>
@@ -55,7 +62,14 @@ public sealed class UnitOfWork : IUnitOfWork
         }
     }
 
-    /// <summary>Выполняет запись через тот же контекст, что и чтение</summary>
-    /// <param name="write">Операция репозитория</param>
-    internal void Use(Action<DBContext> write) => Use(db => { write(db); return true; });
+    /// <summary>Разрешает запись только в пределах общей транзакции</summary>
+    /// <param name="write">Изменение данных через репозиторий</param>
+    internal void Write(Action<DBContext> write)
+    {
+        lock (gate)
+        {
+            if (current == null) throw new InvalidOperationException("Для записи вызовите Execute");
+            write(current);
+        }
+    }
 }

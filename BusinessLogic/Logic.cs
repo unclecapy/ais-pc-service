@@ -3,74 +3,56 @@ using Model;
 
 namespace BusinessLogic;
 
-public class Logic : ILogic
+public sealed class Logic(IUnitOfWork work, IValidator<Order> validator, IOrderCalculator calculator) : ILogic
 {
-    private readonly IRepository<Order> orders;
-    private readonly IRepository<Customer> customers;
-
-    /// <summary>Принимает репозитории заказов и клиентов</summary>
-    /// <param name="orders">Репозиторий заказов</param>
-    /// <param name="customers">Справочник для проверки заказчика</param>
-    public Logic(IRepository<Order> orders, IRepository<Customer> customers)
-    {
-        this.orders = orders;
-        this.customers = customers;
-    }
-
     /// <summary>Загружает заказы по возрастанию номера</summary>
     /// <returns>Список заказов, пустой при отсутствии записей</returns>
-    public List<Order> ReadAll() => orders.ReadAll();
+    public List<Order> ReadAll()
+    {
+        var byId = work.Customers.ReadAll().ToDictionary(c => c.ID);
+        var rows = work.Orders.ReadAll();
+        foreach (var row in rows)
+        {
+            row.Customer = byId[row.CustomerId];
+            row.Customer.Orders.Add(row);
+        }
+        return rows;
+    }
+
     /// <summary>Ищет заказ по первичному ключу</summary>
     /// <param name="id">Номер заказа</param>
     /// <returns>Найденный заказ или null</returns>
-    public Order? ReadById(int id) => orders.ReadById(id);
+    public Order? ReadById(int id)
+    {
+        var row = work.Orders.ReadById(id);
+        if (row != null) row.Customer = work.Customers.ReadById(row.CustomerId);
+        return row;
+    }
 
     /// <summary>Записывает новый заказ и присваивает ему номер</summary>
     /// <param name="order">Заказ с заполненными данными и нулевым номером</param>
-    public void Add(Order order)
+    public void Add(Order order) => work.Execute(() =>
     {
-        Validate(order);
-        orders.Add(order);
-    }
+        validator.Validate(order);
+        work.Orders.Add(order);
+    });
 
     /// <summary>Сохраняет изменения существующего заказа</summary>
     /// <param name="order">Заказ с номером и новыми данными</param>
-    public void Update(Order order)
+    public void Update(Order order) => work.Execute(() =>
     {
-        Validate(order);
+        validator.Validate(order);
         if (order.ID <= 0) throw new ArgumentException("Выберите заказ");
-        orders.Update(order);
-    }
+        work.Orders.Update(order);
+    });
 
     /// <summary>Удаляет заказ по его номеру</summary>
     /// <param name="id">Номер удаляемого заказа</param>
-    public void Delete(int id)
-    {
-        orders.Delete(id);
-    }
+    public void Delete(int id) => work.Execute(() => work.Orders.Delete(id));
 
-    /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>
-    /// <param name="order">Заказ для расчёта</param>
-    /// <returns>Итоговая сумма в рублях</returns>
-    public long Total(Order order) => (long)order.PartsCost + order.AssemblyFee;
+    /// <inheritdoc/>
+    public long Total(Order order) => calculator.Total(order);
 
-    /// <summary>Сравнивает обозначения сокетов без учёта регистра и крайних пробелов</summary>
-    /// <param name="order">Заказ с сокетами процессора и платы</param>
-    /// <returns>Истина, если обозначения совпадают</returns>
-    public bool Compatible(Order order) =>
-        string.Equals(order.CpuSocket.Trim(), order.BoardSocket.Trim(),
-                      StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>Отклоняет пустые обязательные поля и отрицательные цены</summary>
-    /// <param name="order">Проверяемый заказ</param>
-    private void Validate(Order order)
-    {
-        if (order.CustomerId <= 0 || customers.ReadById(order.CustomerId) == null)
-            throw new ArgumentException("Выберите клиента из справочника «Клиенты»");
-        if (string.IsNullOrWhiteSpace(order.CpuSocket) ||
-            string.IsNullOrWhiteSpace(order.BoardSocket))
-            throw new ArgumentException("Заполните оба сокета");
-        if (order.PartsCost < 0 || order.AssemblyFee < 0)
-            throw new ArgumentException("Стоимость не может быть отрицательной");
-    }
+    /// <inheritdoc/>
+    public bool Compatible(Order order) => calculator.Compatible(order);
 }
