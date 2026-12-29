@@ -8,7 +8,7 @@ namespace ViewModels;
 
 public class CustomersViewModel : ViewModel
 {
-    private readonly ICustomerLogic customers;
+    private readonly ICustomerFacade customers;
     private CustomerDto? selected;
     private string name = "";
     private string phone = "";
@@ -38,7 +38,7 @@ public class CustomersViewModel : ViewModel
 
     /// <summary>Связывает команды справочника с операциями над клиентами</summary>
     /// <param name="customers">Служба работы с клиентами</param>
-    public CustomersViewModel(ICustomerLogic customers)
+    public CustomersViewModel(ICustomerFacade customers)
     {
         this.customers = customers;
         NewCommand = new RelayCommand(() => Selected = null);

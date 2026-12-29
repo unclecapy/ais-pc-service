@@ -1,38 +1,20 @@
-using DataAccessLayer;
 using Model;
 
 namespace BusinessLogic;
 
-public sealed class CustomerReports(IUnitOfWork work, IOrderCalculator calculator) : ICustomerReports
+public interface ICustomerReports
 {
-    /// <summary>Собирает историю заказов одного клиента по его номеру</summary>
-    /// <param name="id">Номер клиента</param>
-    /// <returns>Заказы клиента по возрастанию номера</returns>
-    public List<Order> GetOrders(int id) =>
-        work.Orders.ReadAll().Where(o => o.CustomerId == id).ToList();
+    /// <summary>Подсчитывает количество заказов и расходы клиента по его истории</summary>
+    CustomerSummary Summarize(Customer customer, IEnumerable<Order> history);
+}
 
-    /// <summary>Группирует заказы по номеру клиента, включая в отчёт и клиентов без заказов</summary>
-    /// <returns>Количество заказов и их общая стоимость по каждому клиенту</returns>
-    public List<CustomerSummary> GetReport()
-    {
-        var history = work.Orders.ReadAll().ToLookup(o => o.CustomerId);
-        return work.Customers.ReadAll().Select(c => Summarize(c, history[c.ID])).ToList();
-    }
-
-    /// <summary>Загружает заказы одного клиента и рассчитывает итоги</summary>
-    /// <param name="id">Номер клиента</param>
-    /// <returns>История одного клиента</returns>
-    public CustomerSummary GetHistory(int id)
-    {
-        var customer = work.Customers.ReadById(id) ?? throw new ArgumentException("Клиент удалён. Обновите список.");
-        return Summarize(customer, GetOrders(id));
-    }
-
+public sealed class CustomerReports(IOrderCalculator calculator) : ICustomerReports
+{
     /// <summary>Связывает клиента с его заказами и рассчитывает итоги</summary>
     /// <param name="customer">Карточка клиента</param>
     /// <param name="history">Заказы клиента</param>
     /// <returns>Карточка с количеством и суммой заказов</returns>
-    private CustomerSummary Summarize(Customer customer, IEnumerable<Order> history)
+    public CustomerSummary Summarize(Customer customer, IEnumerable<Order> history)
     {
         customer.Orders.Clear();
         foreach (var order in history)

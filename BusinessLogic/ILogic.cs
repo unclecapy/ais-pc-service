@@ -5,16 +5,10 @@ namespace BusinessLogic;
 public interface IOrderReader
 {
     /// <summary>Загружает заказы по возрастанию номера</summary>
-    /// <returns>Список заказов, пустой при отсутствии записей</returns>
     List<Order> ReadAll();
-    /// <summary>Ищет заказ по первичному ключу</summary>
-    /// <param name="id">Номер заказа</param>
-    /// <returns>Найденный заказ или null</returns>
+
+    /// <summary>Ищет заказ по номеру, при отсутствии возвращает null</summary>
     Order? ReadById(int id);
-    /// <summary>Складывает стоимость комплектующих и работы без переполнения Int32</summary>
-    /// <param name="order">Заказ для расчёта</param>
-    /// <returns>Итоговая сумма в рублях</returns>
-    long Total(Order order);
 }
 
 public interface IOrderWriter
@@ -27,23 +21,8 @@ public interface IOrderWriter
     void Update(Order order);
 }
 
-public interface IOrderOperations : IOrderReader
+public interface ILogic : IOrderReader, IOrderWriter
 {
-    /// <summary>Удаляет заказ по его номеру</summary>
-    /// <param name="id">Номер удаляемого заказа</param>
+    /// <summary>Удаляет заказ по номеру</summary>
     void Delete(int id);
-
-    /// <summary>Сравнивает обозначения сокетов без учёта регистра и крайних пробелов</summary>
-    /// <param name="order">Заказ с сокетами процессора и платы</param>
-    /// <returns>Истина, если обозначения совпадают</returns>
-    bool Compatible(Order order);
-}
-
-public interface IOrderList : IOrderOperations
-{
-    event Action? Changed;
-}
-
-public interface ILogic : IOrderOperations, IOrderWriter
-{
 }

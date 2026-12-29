@@ -3,31 +3,13 @@ using Model;
 
 namespace BusinessLogic;
 
-public sealed class Logic(IUnitOfWork work, IValidator<Order> validator, IOrderCalculator calculator) : ILogic
+public sealed class Logic(IUnitOfWork work, IValidator<Order> validator) : ILogic
 {
-    /// <summary>Загружает заказы по возрастанию номера</summary>
-    /// <returns>Список заказов, пустой при отсутствии записей</returns>
-    public List<Order> ReadAll()
-    {
-        var byId = work.Customers.ReadAll().ToDictionary(c => c.ID);
-        var rows = work.Orders.ReadAll();
-        foreach (var row in rows)
-        {
-            row.Customer = byId[row.CustomerId];
-            row.Customer.Orders.Add(row);
-        }
-        return rows;
-    }
+    /// <inheritdoc/>
+    public List<Order> ReadAll() => work.Orders.ReadAll();
 
-    /// <summary>Ищет заказ по первичному ключу</summary>
-    /// <param name="id">Номер заказа</param>
-    /// <returns>Найденный заказ или null</returns>
-    public Order? ReadById(int id)
-    {
-        var row = work.Orders.ReadById(id);
-        if (row != null) row.Customer = work.Customers.ReadById(row.CustomerId);
-        return row;
-    }
+    /// <inheritdoc/>
+    public Order? ReadById(int id) => work.Orders.ReadById(id);
 
     /// <summary>Записывает новый заказ и присваивает ему номер</summary>
     /// <param name="order">Заказ с заполненными данными и нулевым номером</param>
@@ -49,10 +31,4 @@ public sealed class Logic(IUnitOfWork work, IValidator<Order> validator, IOrderC
     /// <summary>Удаляет заказ по его номеру</summary>
     /// <param name="id">Номер удаляемого заказа</param>
     public void Delete(int id) => work.Execute(() => work.Orders.Delete(id));
-
-    /// <inheritdoc/>
-    public long Total(Order order) => calculator.Total(order);
-
-    /// <inheritdoc/>
-    public bool Compatible(Order order) => calculator.Compatible(order);
 }

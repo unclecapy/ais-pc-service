@@ -6,12 +6,12 @@ namespace Presenter;
 public class CustomerPresenter
 {
     private readonly ICustomerView view;
-    private readonly ICustomerLogic logic;
+    private readonly ICustomerList logic;
 
     /// <summary>Подключает события справочника к бизнес-логике</summary>
     /// <param name="view">Представление клиентов</param>
     /// <param name="logic">Служба работы с клиентами</param>
-    public CustomerPresenter(ICustomerView view, ICustomerLogic logic)
+    public CustomerPresenter(ICustomerView view, ICustomerList logic)
     {
         this.view = view;
         this.logic = logic;

@@ -7,14 +7,14 @@ namespace Presenter;
 public class CustomerEditorPresenter
 {
     private readonly ICustomerEditorView view;
-    private readonly ICustomerLogic logic;
+    private readonly ICustomerEditor logic;
     private readonly int id;
 
     /// <summary>Загружает клиента и подключает сохранение карточки</summary>
     /// <param name="view">Редактор клиента</param>
     /// <param name="logic">Операции фасада с клиентами</param>
     /// <param name="id">Номер клиента или ноль для нового</param>
-    public CustomerEditorPresenter(ICustomerEditorView view, ICustomerLogic logic, int id)
+    public CustomerEditorPresenter(ICustomerEditorView view, ICustomerEditor logic, int id)
     {
         this.view = view;
         this.logic = logic;

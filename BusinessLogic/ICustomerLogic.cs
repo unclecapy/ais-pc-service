@@ -30,24 +30,3 @@ public interface ICustomerStore : ICustomerReader
     /// <param name="id">Номер клиента</param>
     void DeleteCustomer(int id);
 }
-
-public interface ICustomerReports
-{
-    /// <summary>Собирает историю заказов одного клиента по его номеру</summary>
-    /// <param name="id">Номер клиента</param>
-    /// <returns>Заказы клиента по возрастанию номера</returns>
-    List<Order> GetOrders(int id);
-
-    /// <summary>Рассчитывает количество и общую стоимость заказов каждого клиента</summary>
-    /// <returns>Строки отчёта, включая клиентов без заказов</returns>
-    List<CustomerSummary> GetReport();
-
-    /// <summary>Возвращает клиента с заказами и итогами по ним</summary>
-    /// <param name="id">Номер клиента</param>
-    /// <returns>История одного клиента</returns>
-    CustomerSummary GetHistory(int id);
-}
-
-public interface ICustomerLogic : ICustomerStore, ICustomerReports
-{
-}

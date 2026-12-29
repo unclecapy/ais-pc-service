@@ -17,10 +17,14 @@ public class SimpleConfigModule : NinjectModule
         Bind<IValidator<Order>>().To<OrderValidator>();
         Bind<IValidator<Customer>>().To<CustomerValidator>();
         Bind<IOrderCalculator>().To<OrderCalculator>();
-        Bind<ILogic>().To<Logic>();
-        Bind<ICustomerStore>().To<CustomerLogic>();
+        Bind<ILogic, IOrderReader>().To<Logic>().InSingletonScope();
+        Bind<ICustomerStore, ICustomerReader>().To<CustomerLogic>().InSingletonScope();
         Bind<ICustomerReports>().To<CustomerReports>();
         Bind<IFirstOrderService>().To<FirstOrderService>();
+
+        Bind<IReportFacade>().To<ReportFacade>().InSingletonScope();
+        Bind<ICustomerFacade>().To<CustomerFacade>().InSingletonScope();
+        Bind<IOrderFacade>().To<OrderFacade>().InSingletonScope();
         Bind<IWorkshop>().To<WorkshopFacade>().InSingletonScope();
     }
 }

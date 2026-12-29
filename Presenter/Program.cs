@@ -35,15 +35,15 @@ public static class Composition
     {
         var kernel = new StandardKernel(new SimpleConfigModule());
         var workshop = kernel.Get<IWorkshop>();
-        new OrderPresenter(view, workshop);
-        if (view is IConsoleView console) new ConsolePresenter(console, workshop);
+        new OrderPresenter(view, workshop.Orders);
+        if (view is IConsoleView console) new ConsolePresenter(console, workshop.Orders);
         view.CustomersRequested += window =>
         {
-            new CustomerPresenter(window, workshop);
-            window.EditorCreated += (editor, id) => new CustomerEditorPresenter(editor, workshop, id);
-            window.HistoryCreated += (history, id) => new OrderHistoryPresenter(history, workshop, id);
+            new CustomerPresenter(window, workshop.Customers);
+            window.EditorCreated += (editor, id) => new CustomerEditorPresenter(editor, workshop.Customers, id);
+            window.HistoryCreated += (history, id) => new OrderHistoryPresenter(history, workshop.Reports, id);
         };
-        view.EditorCreated += editor => new EditorPresenter(editor, workshop);
+        view.EditorCreated += editor => new EditorPresenter(editor, workshop.Orders);
         return kernel;
     }
 }

@@ -6,12 +6,12 @@ namespace Presenter;
 public class OrderPresenter
 {
     private readonly IView view;
-    private readonly IWorkshop logic;
+    private readonly IOrderList logic;
 
     /// <summary>Подписывает презентер на действия пользователя и изменения данных</summary>
     /// <param name="view">Интерфейс формы</param>
     /// <param name="logic">Служба работы с заказами</param>
-    public OrderPresenter(IView view, IWorkshop logic)
+    public OrderPresenter(IView view, IOrderList logic)
     {
         this.view = view;
         this.logic = logic;

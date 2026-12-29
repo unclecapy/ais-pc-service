@@ -14,19 +14,19 @@ public sealed class ViewModelManager : IDisposable
     /// <summary>Подключает команды списка до загрузки заказов и сообщает о готовности модели</summary>
     public void Start()
     {
-        var logic = kernel.Get<IWorkshop>();
-        var list = new OrdersViewModel(logic);
+        var workshop = kernel.Get<IWorkshop>();
+        var list = new OrdersViewModel(workshop.Orders);
         list.CustomersRequested += () =>
         {
-            var directory = new CustomersViewModel(logic);
+            var directory = new CustomersViewModel(workshop.Customers);
             directory.ReloadCommand.Execute(null);
             Ready?.Invoke(directory);
         };
         list.EditRequested += draft =>
         {
-            var choices = logic.ReadCustomers().Select(c => new CustomerDto(c.ID, c.Name, c.Phone)).ToList();
+            var choices = workshop.Customers.ReadCustomers().Select(c => new CustomerDto(c.ID, c.Name, c.Phone)).ToList();
             if (choices.Count == 0) throw new ArgumentException("Сначала добавьте клиента в разделе «Клиенты»");
-            var editor = new EditorViewModel(logic, draft, choices);
+            var editor = new EditorViewModel(workshop.Orders, draft, choices);
             editor.Saved += list.SelectSaved;
             Ready?.Invoke(editor);
         };
